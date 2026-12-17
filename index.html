@@ -1493,11 +1493,15 @@ function les(){
       <span style="font-size:20px;flex-shrink:0">${pct(s)===100?ic("check",20):ic("play",20)}</span>
     </div>`).join("");
 
+  const list=rows||`<div class=card style="text-align:center"><p class=t2>لا توجد وحدات مطابقة لهذا التصنيف في مستوى <b class=en>${f}</b>.</p><button class="btn g" style="margin-top:10px" onclick="st.catf='الكل';st.qsrch='';render()">عرض كل وحدات ${f} (18)</button></div>`;
+  /* أثناء الكتابة نحدّث النتائج فقط حتى لا تختفي لوحة المفاتيح */
+  const box=$("lesList");
+  if(box&&document.activeElement&&document.activeElement.classList.contains("srch")){box.innerHTML=list;return}
   $("v").innerHTML=`
     <div class=rowx>${levelChips}</div>
     <input class=srch type=search placeholder="🔍 ابحث في 108 قصة وحوار ونقاش وتفاعل..." value="${esc(st.qsrch||"")}" oninput="st.qsrch=this.value;les()">
     <div class=rowx>${catChips}</div>
-    ${rows||`<div class=card style="text-align:center"><p class=t2>لا توجد وحدات مطابقة لهذا التصنيف في مستوى <b class=en>${f}</b>.</p><button class="btn g" style="margin-top:10px" onclick="st.catf='الكل';st.qsrch='';render()">عرض كل وحدات ${f} (18)</button></div>`}`;
+    <div id="lesList" style="display:contents">${list}</div>`;
 }
 
 /* ==================== 8. 5-TAB INTERACTIVE LESSON PLAYER ==================== */
