@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="referrer" content="no-referrer">
-<title>Branglich | برنجليش</title>
+<title>Branglish | برنجليش</title>
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@500;700;900&display=swap" rel="stylesheet">
 <style>
 :root{--bg:#F4F2FF;--card:#fff;--el:#ECE8FF;--tx:#1B1440;--tx2:#5B5486;--mu:#8E88B5;--ac:#0D9488;--acs:rgba(13,148,136,.12);--acc:#fff;--bd:rgba(27,20,64,.09);--hd:#241A5E;--glow:rgba(167,139,250,.45)}
@@ -1356,7 +1356,7 @@ function vxStatusHTML(){
   return `${vxState.err?`<p style="color:#F43F5E;font-size:12px;margin:0 0 6px;line-height:1.7">${vxState.err}</p>`:""}<button class=btn onclick="vxDownload()">تحميل ${vxName()} (≈${vxReady.size?63:90} م.ب)</button><p class=mu style="margin:6px 0 0;line-height:1.7">مرة واحدة فقط، ويُفضّل عبر Wi‑Fi. قبل التحميل يُستعمل صوت الهاتف.</p>`;
 }
 function vxPaint(){const e=$("vxbox");if(e)e.innerHTML=vxStatusHTML()}
-const vxSample=()=>say("Hello! Welcome to Branglich. Let us practice English together.");
+const vxSample=()=>say("Hello! Welcome to Branglish. Let us practice English together.");
 async function vxDownload(){
   if(vxState.id)return;
   const v=vxSel();unlockAudio();
@@ -1905,14 +1905,14 @@ function openMenu(){
     ${mi("palette","الثيمات والألوان (8 ثيمات)","openTh()")}
 
     <div class="mg">أخرى</div>
-    ${mi("info","عن Branglich","toast('Branglich: 108 قصة وحوار ونقاش وتفاعل + 114 سؤال اختبار')",1)}
+    ${mi("info","عن Branglish","toast('Branglish: 108 قصة وحوار ونقاش وتفاعل + 114 سؤال اختبار')",1)}
     <button class="mit dg" id="rst" onclick="resetAsk()">${ic("trash",20)}<span>مسح كل التقدم</span>${ic("chev",16)}</button>
   </aside>`;
   $("app").appendChild(d);requestAnimationFrame(()=>d.classList.add("open"));
 }
 
 function setAcc(a){st.acc=a;st.voice="";save();openMenu();say("Hello! Nice to meet you. How are you today?")}
-function setG(g){st.g=g;st.voice="";save();openMenu();say("Hello! Welcome to Branglich. Let us practice English.")}
+function setG(g){st.g=g;st.voice="";save();openMenu();say("Hello! Welcome to Branglish. Let us practice English.")}
 function setSpd(s){st.spd=s;save();openMenu();say("This is the selected speaking speed.",s)}
 function resetAsk(){const b=$("rst");if(b.dataset.c){try{localStorage.removeItem("brg")}catch(e){}location.reload()}else{b.dataset.c=1;b.querySelector("span").textContent="اضغط مرة أخرى لتأكيد المسح"}}
 
@@ -1938,7 +1938,7 @@ function onboard(){
   $("app").appendChild(o);
   let step=0,nm="";
   const draw=()=>{
-    if(step===0)o.innerHTML=`<div style="font-size:68px">🚀</div><h1 style="margin:0;font-size:26px;font-weight:900">أهلاً بك في Branglich</h1><p style="color:#B9B0E8;line-height:1.9;font-size:13px">منصتك الشاملة لإتقان الإنجليزية من A1 إلى C2<br>108 قصة وحوار ونقاش وتفاعل • 114 سؤال اختبار • صوت بشري طبيعي</p><button class=btn onclick="ob(1)">هيا نبدأ</button>`;
+    if(step===0)o.innerHTML=`<div style="font-size:68px">🚀</div><h1 style="margin:0;font-size:26px;font-weight:900">أهلاً بك في Branglish</h1><p style="color:#B9B0E8;line-height:1.9;font-size:13px">منصتك الشاملة لإتقان الإنجليزية من A1 إلى C2<br>108 قصة وحوار ونقاش وتفاعل • 114 سؤال اختبار • صوت بشري طبيعي</p><button class=btn onclick="ob(1)">هيا نبدأ</button>`;
     else if(step===1)o.innerHTML=`<h2 style="margin:0;font-weight:900">ما اسمك؟</h2><input id=nin placeholder="اسمك أو لقبك" value="${esc(nm)}" style="direction:rtl;background:rgba(255,255,255,.08);color:#fff;border-color:rgba(255,255,255,.2)"><button class=btn onclick="ob(2)">التالي</button>`;
     else o.innerHTML=`<h2 style="margin:0;font-weight:900">ما مستواك الحالي؟</h2><div style="display:grid;grid-template-columns:1fr 1fr;gap:9px">${[["A1","مبتدئ"],["A2","أساسيات"],["B1","متوسط"],["B2","فوق المتوسط"],["C1","متقدم"],["C2","محترف"]].map(l=>`<button class=opt style="text-align:center;background:rgba(255,255,255,.07);color:#fff" onclick="ob(3,'${l[0]}')"><b>${l[0]}</b><br><span style="font-size:11px;color:#B9B0E8">${l[1]}</span></button>`).join("")}</div><button class=btn onclick="ob(3,'T')">🎯 لا أعرف، اختبرني (24 سؤالاً)</button>`;
   };
@@ -2225,7 +2225,7 @@ const prof=sec("prof","user","ملفي وهدفي","",`<label class=fl style="ma
 const snd=sec("snd","volume","الصوت والنطق","صوت بشري يعمل داخل هاتفك",`<label class=fl style="margin-top:0">اللكنة</label>${chipsF([["en-US","أمريكي US"],["en-GB","بريطاني UK"]],st.acc||"en-US","setAcc")}<label class=fl>المتحدث</label>${chipsF([[0,"امرأة"],[1,"رجل"]],st.g||0,"setG")}<label class=fl>سرعة النطق</label>${chipsF([[0.75,"بطيء 0.75x"],[0.9,"متوسط 0.9x"],[1,"طبيعي 1.0x"]],st.spd||1,"setSpd")}<div id="vxbox" style="margin-top:12px">${vxStatusHTML()}</div>`);
 const thm=sec("thm","palette","المظهر والألوان","8 ثيمات",`<div class="sg">${TH.map(t=>`<button class="sw ${(st.theme||"auto")===t[0]?"on":""}" onclick="setThS('${t[0]}')"><i data-t="${t[0]}" style="background:linear-gradient(135deg,${t[2]},${t[3]})"></i>${t[1]}</button>`).join("")}</div>`);
 const dat=sec("dat","shield","البيانات","النسخ الاحتياطي ومسح التقدم",`${mi("download","نسخة احتياطية لتقدمي (تصدير / استيراد)","bkOpen()",1)}<button class="mit dg" id="rst" onclick="resetAsk()">${ic("trash",20)}<span>مسح كل التقدم من هذا الجهاز</span>${ic("chev",16)}</button>`);
-const app=sec("app","info","التطبيق","",`${mi("download","تثبيت التطبيق على الهاتف","inst()",1)}${mi("info","عن Branglich","toast('Branglich: 108 قصة وحوار ونقاش وتفاعل + 114 سؤال اختبار')",1)}<p class=mu style="text-align:center;margin-top:6px">Branglich • الإصدار 2.0</p>`);
+const app=sec("app","info","التطبيق","",`${mi("download","تثبيت التطبيق على الهاتف","inst()",1)}${mi("info","عن Branglish","toast('Branglish: 108 قصة وحوار ونقاش وتفاعل + 114 سؤال اختبار')",1)}<p class=mu style="text-align:center;margin-top:6px">Branglish • الإصدار 2.0</p>`);
 return stAcct()+prof+snd+thm+dat+app}
 function stClose(){const d=$("st");if(d)d.remove()}
 function stOpen(f){closeMenu();const o=$("st");let sc=0;if(o){const e=$("ace");if(e)SB.fe=e.value;const b0=o.querySelector(".body");sc=b0?b0.scrollTop:0;o.remove()}
