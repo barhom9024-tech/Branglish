@@ -1083,14 +1083,12 @@ const dk=d=>(d||new Date()).toLocaleDateString("en-CA"),act=(n=1)=>{st.log[dk()]
 function streak(){let n=0,d=new Date();if(!(st.log[dk(d)]>0))d.setDate(d.getDate()-1);while(st.log[dk(d)]>0){n++;d.setDate(d.getDate()-1)}return n}
 function toast(m){const t=$("toast");t.textContent=m;t.style.display="block";clearTimeout(toast.t);toast.t=setTimeout(()=>t.style.display="none",2600)}
 
-/* ==================== 5. SYNCHRONOUS 3-TIER HUMAN NEURAL AUDIO ENGINE ==================== */
+/* ==================== 5. محرك الصوت البشري (Piper) — يعمل داخل الهاتف ==================== */
 const SS=()=>{try{return window.speechSynthesis||null}catch(e){return null}};
 var AC=null,raf=0,cur=null,lastU=null,audioUnlocked=false;
-var activeEngine="صوت بشري عصبي ✓",activeVoiceLabel="Neural US";
 const AEL=new Audio();
-const SIL="data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA";
-AEL.preload="auto";AEL.referrerPolicy="no-referrer";AEL.preservesPitch=true;AEL.webkitPreservesPitch=true;
-const POLLY_V={"en-US":["Joanna","Matthew"],"en-GB":["Amy","Brian"]};
+const SIL="data:audio/wav;base64,UklGRiYAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQIAAAAAAA==";
+AEL.preload="auto";
 
 let VOICES_CACHE=[];
 function refreshVoices(){const ss=SS();if(ss)VOICES_CACHE=ss.getVoices()||[]}
@@ -1100,7 +1098,7 @@ if(SS()&&"onvoiceschanged"in SS())SS().onvoiceschanged=refreshVoices;
 function unlockAudio(){
   if(audioUnlocked)return;
   audioUnlocked=true;
-  try{AEL.src=SIL;const p=AEL.play();if(p&&p.then)p.then(()=>{AEL.pause()}).catch(()=>{})}catch(e){}
+  try{AEL.src=SIL;const p=AEL.play();if(p&&p.catch)p.catch(()=>{})}catch(e){}
   try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();if(AC.state==="suspended")AC.resume()}catch(e){}
 }
 document.addEventListener("pointerdown",unlockAudio,{passive:true});
@@ -1109,103 +1107,280 @@ document.addEventListener("click",unlockAudio,{passive:true});
 
 function stopAudio(){
   cancelAnimationFrame(raf);
-  try{AEL.onended=null;AEL.onerror=null;AEL.onplaying=null;AEL.onloadedmetadata=null;AEL.pause()}catch(e){}
+  try{AEL.onended=null;AEL.onerror=null;AEL.pause()}catch(e){}
   try{const s=SS();if(s&&(s.speaking||s.pending))s.cancel()}catch(e){}
+  document.querySelectorAll("button.ld[data-vx]").forEach(b=>{b.classList.remove("ld");b.removeAttribute("data-vx")});
   cur=null;
 }
 
 function curBtn(){
   try{
     const e=window.event,b=e&&e.target&&e.target.closest?e.target.closest("button"):null;
-    return b&&/hear\(|say\(|testSound|playQ/.test(b.getAttribute("onclick")||"")?b:null;
+    return b&&/hear\(|say\(|playQ/.test(b.getAttribute("onclick")||"")?b:null;
   }catch(x){return null}
 }
 
-function accVoices(){
+/* صوت الهاتف: يُستعمل مؤقتاً فقط قبل تحميل الصوت البشري */
+function phoneVoice(){
   refreshVoices();
   const re=(st.acc||"en-US")==="en-GB"?/^en[-_]GB/i:/^en[-_]US/i;
-  return VOICES_CACHE.filter(v=>re.test(v.lang)&&!/espeak|compact|mbrola|festival/i.test(v.name));
+  const L=VOICES_CACHE.filter(v=>re.test(v.lang)&&!/espeak|compact|mbrola|festival/i.test(v.name));
+  const g=(st.g||0)===1?/\bmale|guy|ryan|daniel|david|mark|alex/i:/female|aria|jenny|sonia|samantha|zira|ava|emma/i;
+  return L.find(v=>g.test(v.name))||L.find(v=>/natural|neural|online|enhanced|google/i.test(v.name))||L[0]||null;
 }
 
-function bestVoice(){
-  const L=accVoices();
-  if(st.voice){const m=L.find(v=>v.name===st.voice);if(m)return m}
-  const isMale=(st.g||0)===1;
-  const maleRe=/guy|ryan|andrew|daniel|matthew|brian|david|mark|alex|male/i;
-  const femaleRe=/aria|jenny|sonia|salli|amy|libby|samantha|victoria|zira|ava|emma|female/i;
-  const genderMatch=v=>isMale?maleRe.test(v.name):femaleRe.test(v.name);
-  let v=L.find(x=>/natural|neural|online|premium|enhanced|siri/i.test(x.name)&&genderMatch(x));
-  if(v)return v;
-  v=L.find(x=>/natural|neural|online|premium|enhanced|siri/i.test(x.name));
-  if(v)return v;
-  v=L.find(x=>/google (us|uk) english/i.test(x.name)&&genderMatch(x));
-  if(v)return v;
-  return L.find(x=>/google/i.test(x.name))||L.find(genderMatch)||L[0]||null;
-}
-
-function speakBrowserSync(t,spd,cb,u){
+function speakPhone(t,spd,cb,u){
   const ss=SS();
-  if(!ss||typeof SpeechSynthesisUtterance==="undefined"){toast("تعذّر تشغيل الصوت — افتح الملف في Google Chrome");return false}
+  if(!ss||typeof SpeechSynthesisUtterance==="undefined"){toast("حمّل الصوت البشري من الإعدادات");return false}
   try{
     if(ss.speaking||ss.pending)ss.cancel();
     const x=new SpeechSynthesisUtterance(t);
     x.lang=st.acc||"en-US";x.rate=spd;x.pitch=1;
-    const v=bestVoice();
-    if(v){x.voice=v;activeEngine="صوت المتصفح الطبيعي ✓";activeVoiceLabel=v.name}
-    else{activeEngine="صوت النظام";activeVoiceLabel=st.acc||"en-US"}
+    const v=phoneVoice();if(v)x.voice=v;
     if(cb)x.onboundary=cb;
     x.onend=()=>{u.onend&&u.onend()};
     x.onerror=e=>{if(e.error&&!/interrupted|canceled/.test(e.error))toast("تعذّر تشغيل الصوت — تحقق من إعدادات الصوت")};
     ss.resume();ss.speak(x);return true;
-  }catch(e){toast("تعذّر تشغيل الصوت — افتح الملف في Google Chrome");return false}
+  }catch(e){toast("تعذّر تشغيل الصوت");return false}
 }
 
-function say(t,r,cb){
-  const cleanText=String(t||"").trim();
-  if(!cleanText)return null;
-  unlockAudio();stopAudio();
-  const spd=(typeof r==="number"&&r>0)?r:(st.spd||1);
-  const b=curBtn(),u={};
-  if(lastU)lastU._x=true;lastU=u;
-  if(st.voice){speakBrowserSync(cleanText,spd,cb,u);return u}
+/* ---- الأصوات البشرية: أنثى/ذكر × أمريكي/بريطاني ---- */
+const VX_VOICES={
+  "en-US":[{id:"en_US-hfc_female-medium",path:"en/en_US/hfc_female/medium"},{id:"en_US-ryan-medium",path:"en/en_US/ryan/medium"}],
+  "en-GB":[{id:"en_GB-jenny_dioco-medium",path:"en/en_GB/jenny_dioco/medium"},{id:"en_GB-alan-medium",path:"en/en_GB/alan/medium"}]
+};
+const vxSel=()=>(VX_VOICES[st.acc||"en-US"]||VX_VOICES["en-US"])[st.g===1?1:0];
+const vxName=()=>`صوت ${st.g===1?"الرجل":"المرأة"} ${st.acc==="en-GB"?"البريطاني":"الأمريكي"}`;
 
-  const acc=st.acc||"en-US",g=st.g||0;
-  const pollyVoice=(POLLY_V[acc]||POLLY_V["en-US"])[g];
-  const youdaoType=acc==="en-GB"?1:2;
-  const channels=[
-    {name:"Polly Neural",label:`${pollyVoice} (${acc})`,url:`https://api.streamelements.com/kappa/v2/speech?voice=${encodeURIComponent(pollyVoice)}&text=${encodeURIComponent(cleanText)}`},
-    {name:"Youdao Human",label:`Youdao (${acc})`,url:`https://dict.youdao.com/dictvoice?audio=${encodeURIComponent(cleanText)}&type=${youdaoType}`},
-    {name:"Google TTS",label:`Google (${acc})`,url:`https://translate.googleapis.com/translate_tts?ie=UTF-8&client=gtx&tl=${encodeURIComponent(acc)}&q=${encodeURIComponent(cleanText)}`}
-  ];
-  if(b)b.classList.add("ld");
-
-  const tryChannel=(idx)=>{
-    if(u._x){if(b)b.classList.remove("ld");return}
-    if(idx>=channels.length){if(b)b.classList.remove("ld");speakBrowserSync(cleanText,spd,cb,u);return}
-    const ch=channels[idx];let settled=false;
-    const watchdog=setTimeout(()=>{if(!settled){settled=true;tryChannel(idx+1)}},3200);
-    AEL.referrerPolicy="no-referrer";AEL.src=ch.url;AEL.preservesPitch=true;AEL.webkitPreservesPitch=true;AEL.playbackRate=spd;cur=AEL;
-    AEL.onloadedmetadata=()=>{AEL.playbackRate=spd};
-    AEL.onplaying=()=>{
-      if(settled)return;settled=true;clearTimeout(watchdog);
-      if(b)b.classList.remove("ld");AEL.playbackRate=spd;
-      activeEngine=`${ch.name} ✓`;activeVoiceLabel=ch.label;
-      if(cb){
-        const len=cleanText.length;
-        const tick=()=>{
-          if(cur!==AEL||AEL.ended||AEL.paused)return;
-          if(AEL.duration&&isFinite(AEL.duration))cb({name:"word",charIndex:Math.min(len-1,Math.floor((AEL.currentTime/AEL.duration)*len))});
-          raf=requestAnimationFrame(tick);
-        };
-        raf=requestAnimationFrame(tick);
+/* العامل يعمل في الخلفية حتى لا تتجمّد الواجهة */
+function vxWorkerMain(){
+  const HF="https://huggingface.co/rhasspy/piper-voices/resolve/main/";
+  const ORT="https://cdn.jsdelivr.net/npm/onnxruntime-web@1.18.0/dist/";
+  const PP="https://cdn.jsdelivr.net/npm/@diffusionstudio/piper-wasm@1.0.0/build/";
+  const mem=new Map();let dbp=null,libs=false,pdata=null,pwasm=null,sess=null,sessId="",queue=[],busy=false;
+  const db=()=>dbp||(dbp=new Promise((ok,no)=>{const r=indexedDB.open("brg-voice",1);r.onupgradeneeded=()=>r.result.createObjectStore("f");r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)}).catch(()=>null));
+  const idb=async(mode,fn)=>{const d=await db();if(!d)return null;return new Promise(ok=>{try{const t=d.transaction("f",mode),q=fn(t.objectStore("f"));t.oncomplete=()=>ok(q.result);t.onerror=t.onabort=()=>ok(null)}catch(e){ok(null)}})};
+  const has=async u=>mem.has(u)||!!(await idb("readonly",s=>s.count(u)));
+  const files=v=>{const m=HF+v.path+"/"+v.id+".onnx";return[[m,63e6],[m+".json",5e3],[PP+"piper_phonemize.data",18e6],[PP+"piper_phonemize.wasm",6e5]]};
+  const keep={};
+  async function get(u,onBytes){
+    if(mem.has(u))return mem.get(u);
+    let b=await idb("readonly",s=>s.get(u));
+    if(!b){
+      const r=await fetch(u);if(!r.ok)throw new Error("HTTP "+r.status);
+      if(r.body&&onBytes){const rd=r.body.getReader(),parts=[];let n=0;for(;;){const{done,value}=await rd.read();if(done)break;parts.push(value);n+=value.length;onBytes(n)}b=await new Blob(parts).arrayBuffer()}
+      else b=await r.arrayBuffer();
+      if(!(await idb("readwrite",s=>s.put(b,u)))){mem.set(u,b);keep.fail=true}
+    }
+    return b;
+  }
+  function loadLibs(){
+    if(libs)return;
+    importScripts(ORT+"ort.min.js",PP+"piper_phonemize.js");
+    ort.env.wasm.numThreads=1;ort.env.wasm.wasmPaths=ORT;libs=true;
+  }
+  async function download(v,id){
+    const list=files(v),need=[];
+    for(const f of list)if(!(await has(f[0])))need.push(f);
+    const total=need.reduce((a,f)=>a+f[1],0)||1;let got=0,last=-1;
+    for(const[u,size]of need){
+      await get(u,n=>{const p=Math.min(99,Math.floor((got+Math.min(n,size))/total*100));if(p!==last){last=p;postMessage({id,progress:p})}});
+      got+=size;
+    }
+  }
+  async function voiceSession(v){
+    loadLibs();
+    if(sessId===v.id&&sess)return sess;
+    if(sess){try{await sess.s.release()}catch(e){}sess=null;sessId=""}
+    const m=HF+v.path+"/"+v.id+".onnx";
+    try{
+      const cfg=JSON.parse(new TextDecoder().decode(await get(m+".json")));
+      const s=await ort.InferenceSession.create(new Uint8Array(await get(m)));
+      sess={s,cfg};sessId=v.id;return sess;
+    }catch(e){await idb("readwrite",s=>s.delete(m));await idb("readwrite",s=>s.delete(m+".json"));throw e}
+  }
+  async function phonemes(text,lang){
+    pdata=pdata||await get(PP+"piper_phonemize.data");
+    pwasm=pwasm||await get(PP+"piper_phonemize.wasm");
+    return new Promise(async(ok,no)=>{
+      try{
+        let err="";
+        const mod=await createPiperPhonemize({
+          print:d=>{try{ok(JSON.parse(d).phoneme_ids)}catch(e){no(e)}},
+          printErr:m=>{err+=m},
+          wasmBinary:pwasm.slice(0),
+          getPreloadedPackage:()=>pdata.slice(0),
+          locateFile:f=>PP+f
+        });
+        mod.callMain(["-l",lang,"--input",JSON.stringify([{text}]),"--espeak_data","/espeak-ng-data"]);
+        setTimeout(()=>no(new Error(err||"phonemize")),500);
+      }catch(e){no(e)}
+    });
+  }
+  function wav(pcm,rate){
+    let peak=.01;for(let i=0;i<pcm.length;i++)peak=Math.max(peak,Math.abs(pcm[i]));
+    const k=Math.min(3,.95/peak),tail=Math.floor(rate*.12),n=(pcm.length+tail)*2,v=new DataView(new ArrayBuffer(44+n));
+    const w=(o,s)=>{for(let i=0;i<s.length;i++)v.setUint8(o+i,s.charCodeAt(i))};
+    w(0,"RIFF");v.setUint32(4,36+n,true);w(8,"WAVE");w(12,"fmt ");v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,rate,true);v.setUint32(28,rate*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);w(36,"data");v.setUint32(40,n,true);
+    for(let i=0;i<pcm.length;i++)v.setInt16(44+i*2,Math.max(-1,Math.min(1,pcm[i]*k))*32767,true);
+    return v.buffer;
+  }
+  async function synth(v,text){
+    const{s,cfg}=await voiceSession(v);
+    const ids=await phonemes(text,cfg.espeak.voice);
+    const feeds={input:new ort.Tensor("int64",BigInt64Array.from(ids,x=>BigInt(x)),[1,ids.length]),
+      input_lengths:new ort.Tensor("int64",BigInt64Array.from([BigInt(ids.length)]),[1]),
+      scales:new ort.Tensor("float32",Float32Array.from([cfg.inference.noise_scale,cfg.inference.length_scale,cfg.inference.noise_w]),[3])};
+    if(cfg.num_speakers>1)feeds.sid=new ort.Tensor("int64",BigInt64Array.from([0n]),[1]);
+    const out=await s.run(feeds);
+    return wav(out.output.data,cfg.audio.sample_rate);
+  }
+  async function pump(){
+    if(busy)return;busy=true;
+    while(queue.length){
+      const j=queue.shift();
+      try{const b=await synth(j.voice,j.text);j.load?postMessage({id:j.id,ok:true,temp:!!keep.fail}):postMessage({id:j.id,wav:b},[b])}
+      catch(e){postMessage({id:j.id,error:String(e&&e.message||e)})}
+    }
+    busy=false;
+  }
+  onmessage=async ev=>{
+    const m=ev.data;
+    try{
+      if(m.type==="have"){const ids=[];for(const v of m.voices){let all=true;for(const f of files(v))if(!(await has(f[0])))all=false;if(all)ids.push(v.id)}postMessage({id:m.id,ids})}
+      else if(m.type==="load"){await download(m.voice,m.id);queue.push({id:m.id,voice:m.voice,text:"Ready.",load:true});pump()}
+      else if(m.type==="synth"){
+        /* طلب جديد من المستخدم يلغي الطلبات التي لم تبدأ بعد */
+        if(!m.pre)queue=queue.filter(j=>{if(j.load)return true;postMessage({id:j.id,error:"cancelled"});return false});
+        queue.push(m);pump();
       }
-    };
-    AEL.onended=()=>{clearTimeout(watchdog);cancelAnimationFrame(raf);if(b)b.classList.remove("ld");u.onend&&u.onend()};
-    AEL.onerror=()=>{if(settled)return;settled=true;clearTimeout(watchdog);cancelAnimationFrame(raf);tryChannel(idx+1)};
-    try{const p=AEL.play();if(p&&p.catch)p.catch(()=>{if(!settled){settled=true;clearTimeout(watchdog);tryChannel(idx+1)}})}
-    catch(e){if(!settled){settled=true;clearTimeout(watchdog);tryChannel(idx+1)}}
+    }catch(e){postMessage({id:m.id,error:String(e&&e.message||e)})}
   };
-  tryChannel(0);return u;
+}
+
+let vxW=null,vxSeq=0,vxHinted=false;
+const vxJobs=new Map(),vxCache=new Map();
+const vxRead=()=>{try{return JSON.parse(localStorage.getItem("brg_vx"))||[]}catch(e){return[]}};
+const vxReady=new Set(vxRead());
+const vxSaveReady=()=>{try{localStorage.setItem("brg_vx",JSON.stringify([...vxReady]))}catch(e){}};
+const vxState={id:"",pct:0,err:""};
+
+function vxCall(msg,onProgress,ms){
+  return new Promise((ok,no)=>{
+    try{
+      if(!vxW){
+        vxW=new Worker(URL.createObjectURL(new Blob(["("+vxWorkerMain+")()"],{type:"text/javascript"})));
+        vxW.onmessage=ev=>{const d=ev.data,j=vxJobs.get(d.id);if(!j)return;if(d.progress!==undefined){j.p&&j.p(d.progress);return}vxJobs.delete(d.id);clearTimeout(j.t);d.error?j.no(new Error(d.error)):j.ok(d)};
+        vxW.onerror=()=>vxReset("worker");
+      }
+      const id=++vxSeq,j={ok,no,p:onProgress};
+      if(ms)j.t=setTimeout(()=>vxReset("timeout"),ms);
+      vxJobs.set(id,j);vxW.postMessage({...msg,id});
+    }catch(e){no(e)}
+  });
+}
+function vxReset(why){
+  try{vxW&&vxW.terminate()}catch(e){}vxW=null;
+  vxJobs.forEach(j=>{clearTimeout(j.t);j.no(new Error(why))});vxJobs.clear();
+}
+
+/* تنظيف النص حتى لا ينطق الرموز أو العربية خطأً */
+function vxClean(t){
+  let s=String(t||"").replace(/_{2,}/g," blank ").replace(/[\u0600-\u06FF\u0750-\u077F]+/g," ")
+    .replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\uFE0F]/gu," ").replace(/\s+\/\s+/g,", ")
+    .replace(/[()\[\]«»]/g," ").replace(/\s+/g," ").trim();
+  if(s&&!/[.!?…]["'”’]?$/.test(s))s=s.replace(/[,;:\-–—]+$/,"")+".";
+  return s;
+}
+
+const vxPend=new Map();
+function vxAudio(text,pre){
+  const v=vxSel(),key=v.id+"|"+text;
+  if(vxCache.has(key))return Promise.resolve(vxCache.get(key));
+  if(vxPend.has(key))return vxPend.get(key);
+  const p=vxCall({type:"synth",voice:v,text,pre:!!pre},null,pre?0:45000).then(d=>{
+    const url=URL.createObjectURL(new Blob([d.wav],{type:"audio/wav"}));
+    vxCache.set(key,url);
+    if(vxCache.size>80){const k=vxCache.keys().next().value;URL.revokeObjectURL(vxCache.get(k));vxCache.delete(k)}
+    return url;
+  }).finally(()=>vxPend.delete(key));
+  vxPend.set(key,p);return p;
+}
+/* النص الطويل يُجزّأ إلى جمل ليبدأ الصوت بسرعة */
+const vxSplit=s=>s.length<=140?[s]:(s.match(/[^.!?…]+(?:[.!?…]+["'”’]?|$)\s*/g)||[s]).map(x=>x.trim()).filter(Boolean);
+
+function say(t,r,cb){
+  const raw=String(t||"").trim(),txt=vxClean(raw);
+  if(!txt)return null;
+  unlockAudio();stopAudio();
+  const spd=(typeof r==="number"&&r>0)?r:(st.spd||1),b=curBtn(),u={};
+  if(lastU)lastU._x=true;lastU=u;
+  if(!vxReady.has(vxSel().id)){
+    if(!vxHinted){vxHinted=true;toast("للصوت البشري: الإعدادات ← الصوت والنطق ← تحميل")}
+    speakPhone(raw,spd,cb,u);return u;
+  }
+  const busy=on=>{if(!b)return;b.classList.toggle("ld",on);on?b.setAttribute("data-vx","1"):b.removeAttribute("data-vx")};
+  const parts=vxSplit(txt);let i=0,off=0;
+  const fail=e=>{
+    busy(false);
+    if(u._x||/cancelled|AbortError/.test(String(e)))return;
+    console.warn("voice",e);toast("تعذّر الصوت البشري، استُعمل صوت الهاتف");speakPhone(i?parts.slice(i).join(" "):raw,spd,i?null:cb,u);
+  };
+  const step=()=>vxAudio(parts[i]).then(url=>{
+    if(u._x)return;
+    busy(false);
+    const len=parts[i].length,base=off;
+    AEL.src=url;AEL.preservesPitch=true;AEL.webkitPreservesPitch=true;AEL.defaultPlaybackRate=spd;AEL.playbackRate=spd;cur=AEL;
+    AEL.onended=()=>{cancelAnimationFrame(raf);off+=len+1;if(++i<parts.length){if(!u._x)step()}else u.onend&&u.onend()};
+    return AEL.play().then(()=>{
+      if(i+1<parts.length)vxAudio(parts[i+1],true).catch(()=>{});
+      if(!cb)return;
+      const tick=()=>{
+        if(cur!==AEL||AEL.ended||AEL.paused)return;
+        if(AEL.duration&&isFinite(AEL.duration))cb({name:"word",charIndex:Math.min(raw.length-1,Math.floor(base+AEL.currentTime/AEL.duration*len))});
+        raf=requestAnimationFrame(tick);
+      };
+      raf=requestAnimationFrame(tick);
+    });
+  }).catch(fail);
+  busy(true);step();
+  return u;
+}
+
+/* ---- التحميل وحالة الصوت في الإعدادات ---- */
+function vxStatusHTML(){
+  const v=vxSel();
+  if(vxState.id){const same=vxState.id===v.id;
+    return `<p class=t2 style="margin:0 0 6px">جارٍ ${same?"تحميل "+vxName():"تحميل صوت آخر"}… <b id="vxpct">${vxState.pct}%</b></p><div style="height:8px;border-radius:8px;background:var(--bd);overflow:hidden"><div id="vxbar" style="height:100%;width:${vxState.pct}%;background:var(--ac)"></div></div>`}
+  if(vxReady.has(v.id))return `<p class=t2 style="margin:0">✓ ${vxName()} جاهز</p>`;
+  return `${vxState.err?`<p style="color:#F43F5E;font-size:12px;margin:0 0 6px;line-height:1.7">${vxState.err}</p>`:""}<button class=btn onclick="vxDownload()">تحميل ${vxName()} (≈${vxReady.size?63:90} م.ب)</button><p class=mu style="margin:6px 0 0;line-height:1.7">مرة واحدة فقط، ويُفضّل عبر Wi‑Fi. قبل التحميل يُستعمل صوت الهاتف.</p>`;
+}
+function vxPaint(){const e=$("vxbox");if(e)e.innerHTML=vxStatusHTML()}
+const vxSample=()=>say("Hello! Welcome to Branglich. Let us practice English together.");
+async function vxDownload(){
+  if(vxState.id)return;
+  const v=vxSel();unlockAudio();
+  Object.assign(vxState,{id:v.id,pct:0,err:""});vxPaint();
+  try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist().catch(()=>{})}catch(e){}
+  try{
+    const d=await vxCall({type:"load",voice:v},p=>{vxState.pct=p;const a=$("vxpct"),b=$("vxbar");if(a)a.textContent=p+"%";if(b)b.style.width=p+"%"});
+    vxReady.add(v.id);if(!d.temp)vxSaveReady();
+    vxState.id="";vxPaint();
+    toast(d.temp?"الصوت جاهز، لكن المتصفح لم يسمح بحفظه":"تم تحميل الصوت ✓");
+    if(vxSel().id===v.id&&$("st"))vxSample();
+  }catch(e){
+    console.warn("voice load",e);
+    vxState.id="";vxState.err="تعذّر تحميل الصوت. تحقق من الإنترنت ومساحة الهاتف ثم أعد المحاولة."+`<br><span class=en>${esc(String(e.message||e).slice(0,120))}</span>`;vxPaint();
+  }
+}
+/* التأكد أن الملفات المحفوظة ما زالت موجودة، وتجهيز الصوت المختار */
+function vxInit(){
+  if(!vxReady.size)return;
+  const all=Object.values(VX_VOICES).flat();
+  vxCall({type:"have",voices:all},null,20000).then(d=>{
+    vxReady.clear();d.ids.forEach(i=>vxReady.add(i));vxSaveReady();vxPaint();
+    if(vxReady.has(vxSel().id))vxAudio("Hello.",true).catch(()=>{});
+  }).catch(()=>{});
 }
 
 function tone(ok){
@@ -1694,44 +1869,7 @@ function libr(){
   o.innerHTML=`<div class=top><button class=x onclick="closeLib()">${ic("x",18)}</button><b>مكتبة العبارات والمفردات</b><span style="width:36px"></span></div><div class=body>${tabs}${b}</div>`;
 }
 
-/* ==================== 12. AUDIO DIAGNOSTIC, SIDE DRAWER & THEMES ==================== */
-function openAudioDiag(){
-  closeMenu();
-  const d=document.createElement("div");d.id="adiag";d.className="sh";d.onclick=e=>{if(e.target===d)d.remove()};
-  d.innerHTML=`<div>
-    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
-      <h3 style="margin:0">فحص قنوات الصوت البشري</h3>
-      <button class="x" onclick="$('adiag').remove()">${ic("x",18)}</button>
-    </div>
-    <p class=t2 style="margin-bottom:12px;line-height:1.7">اضغط «فحص» لاختبار كل محرك صوتي والتأكد من عمله على جهازك:</p>
-    <div>
-      <div class="card row" style="cursor:default"><div><b>1. Amazon Polly Neural</b><div class="mu en" id="st-ch0">جاهز للاختبار</div></div><button class="pill-mini" onclick="testSingleCh(0)">فحص</button></div>
-      <div class="card row" style="cursor:default"><div><b>2. Youdao Human TTS</b><div class="mu en" id="st-ch1">جاهز للاختبار</div></div><button class="pill-mini" onclick="testSingleCh(1)">فحص</button></div>
-      <div class="card row" style="cursor:default"><div><b>3. Google Neural TTS</b><div class="mu en" id="st-ch2">جاهز للاختبار</div></div><button class="pill-mini" onclick="testSingleCh(2)">فحص</button></div>
-      <div class="card row" style="cursor:default"><div><b>4. أصوات النظام / المتصفح</b><div class="mu en" id="st-ch3">${VOICES_CACHE.length} صوت متوفر</div></div><button class="pill-mini" onclick="testSingleCh(3)">فحص</button></div>
-    </div>
-  </div>`;
-  $("app").appendChild(d);
-}
-
-function testSingleCh(idx){
-  unlockAudio();stopAudio();
-  const txt="Hello! Testing audio channel.",acc=st.acc||"en-US",g=st.g||0;
-  const pollyVoice=(POLLY_V[acc]||POLLY_V["en-US"])[g];
-  const urls=[
-    `https://api.streamelements.com/kappa/v2/speech?voice=${encodeURIComponent(pollyVoice)}&text=${encodeURIComponent(txt)}`,
-    `https://dict.youdao.com/dictvoice?audio=${encodeURIComponent(txt)}&type=${acc==="en-GB"?1:2}`,
-    `https://translate.googleapis.com/translate_tts?ie=UTF-8&client=gtx&tl=${encodeURIComponent(acc)}&q=${encodeURIComponent(txt)}`
-  ];
-  const el=$("st-ch"+idx);
-  if(idx===3){const ok=speakBrowserSync(txt,1,null,{});if(el)el.innerHTML=ok?'<span class=ok>يعمل ✓</span>':'<span class=bad>غير متوفر</span>';return}
-  if(el)el.textContent="جارٍ الاتصال...";
-  AEL.referrerPolicy="no-referrer";AEL.src=urls[idx];
-  AEL.onplaying=()=>{if(el)el.innerHTML='<span class=ok>يعمل بنجاح ✓</span>'};
-  AEL.onerror=()=>{if(el)el.innerHTML='<span class=bad>تعذّر الاتصال ✕</span>'};
-  const p=AEL.play();if(p&&p.catch)p.catch(()=>{if(el)el.innerHTML='<span class=bad>محجوب ✕</span>'});
-}
-
+/* ==================== 12. SIDE DRAWER & THEMES ==================== */
 const IC={home:'<path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',book:'<path d="M2 4h6a4 4 0 0 1 4 4v13a3 3 0 0 0-3-3H2z"/><path d="M22 4h-6a4 4 0 0 0-4 4v13a3 3 0 0 1 3-3h7z"/>',target:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5"/>',cards:'<path d="m12 3 9 5-9 5-9-5z"/><path d="m3 13 9 5 9-5"/>',menu:'<path d="M4 7h16M4 12h10M4 17h13"/>',palette:'<circle cx="12" cy="12" r="9"/><circle cx="8" cy="11" r="1.2"/><circle cx="12" cy="7.5" r="1.2"/><circle cx="16" cy="11" r="1.2"/><path d="M12 21c-1.6 0-2-1-2-2 0-1.5 1.5-2 1.5-3.5 0-1 .8-1.5 1.5-1.5H17a4 4 0 0 0 4-4"/>',x:'<path d="M18 6 6 18M6 6l12 12"/>',volume:'<path d="M11 5 6 9H2v6h4l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/>',mic:'<rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4"/>',play:'<path d="M7 4l13 8-13 8z"/>',flame:'<path d="M12 3c1 3.5 5 5.5 5 10a5 5 0 0 1-10 0c0-2 1-3 2-4 0 2 1 3 2 3 0-3-1-6 1-9z"/>',check:'<path d="m5 12 5 5 9-10"/>',refresh:'<path d="M3 12a9 9 0 0 1 15-6.7L21 8M21 3v5h-5M21 12a9 9 0 0 1-15 6.7L3 16M3 21v-5h5"/>',user:'<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',info:'<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/>',trash:'<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>',chev:'<path d="m15 6-6 6 6 6"/>',plus:'<path d="M12 5v14M5 12h14"/>'};
 const ic=(n,s=20)=>`<svg class="ic" width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${IC[n]||""}</svg>`;
 function ico(){document.querySelectorAll("[data-i]:empty").forEach(e=>{e.innerHTML=ic(e.dataset.i,+e.dataset.s||20)})}
@@ -1758,13 +1896,10 @@ function openMenu(){
     <div class="nrow"><input id="mnn" placeholder="اسمك" value="${esc(st.name||"")}"><button class="btn" onclick="st.name=$('mnn').value.trim();save();toast('تم حفظ الاسم ✓')">حفظ</button></div>
     <div class="rowx" style="margin-top:10px">${[3,5,10,20].map(n=>`<button class="chip ${st.goal===n?"on":""}" onclick="st.goal=${n};save();openMenu()">هدف ${n}</button>`).join("")}</div>
 
-    <div class="mg"><span>الصوت والنطق</span><span style="color:var(--ac)">${activeEngine}</span></div>
+    <div class="mg"><span>الصوت والنطق</span></div>
     <div class="rowx">${[["en-US","أمريكي US"],["en-GB","بريطاني UK"]].map(a=>`<button class="chip ${(st.acc||"en-US")===a[0]?"on":""}" onclick="setAcc('${a[0]}')">${a[1]}</button>`).join("")}</div>
     <div class="rowx">${[[0,"أنثى (Female)"],[1,"ذكر (Male)"]].map(g=>`<button class="chip ${(st.g||0)===g[0]?"on":""}" onclick="setG(${g[0]})">${g[1]}</button>`).join("")}</div>
     <div class="rowx">${[[0.75,"بطيء 0.75x"],[0.9,"متوسط 0.9x"],[1,"طبيعي 1.0x"]].map(sp=>`<button class="chip ${(st.spd||1)===sp[0]?"on":""}" onclick="setSpd(${sp[0]})">${sp[1]}</button>`).join("")}</div>
-    ${mi("volume","اختبار الصوت النشط","testSound()",1)}
-    ${mi("volume","فحص قنوات الصوت (تشخيص)","openAudioDiag()")}
-    ${mi("volume","اختيار صوت المتصفح (بديل)","openVo()")}
 
     <div class="mg">المظهر</div>
     ${mi("palette","الثيمات والألوان (8 ثيمات)","openTh()")}
@@ -1779,28 +1914,7 @@ function openMenu(){
 function setAcc(a){st.acc=a;st.voice="";save();openMenu();say("Hello! Nice to meet you. How are you today?")}
 function setG(g){st.g=g;st.voice="";save();openMenu();say("Hello! Welcome to Branglich. Let us practice English.")}
 function setSpd(s){st.spd=s;save();openMenu();say("This is the selected speaking speed.",s)}
-function testSound(){tone(1);say("Hello! Welcome to Branglich. Your voice engine is working clearly.");setTimeout(()=>toast(`الصوت النشط: ${activeVoiceLabel}`),450)}
 function resetAsk(){const b=$("rst");if(b.dataset.c){try{localStorage.removeItem("brg")}catch(e){}location.reload()}else{b.dataset.c=1;b.querySelector("span").textContent="اضغط مرة أخرى لتأكيد المسح"}}
-
-let VL=[];
-function closeVo(){const d=$("vos");if(d)d.remove()}
-function openVo(){
-  closeVo();closeMenu();VL=accVoices();
-  const d=document.createElement("div");d.id="vos";d.className="sh";d.onclick=e=>{if(e.target===d)closeVo()};
-  d.innerHTML=`<div>
-    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
-      <h3 style="margin:0">أصوات ${(st.acc||"en-US")==="en-GB"?"بريطانية":"أمريكية"}</h3>
-      <button class="x" onclick="closeVo()">${ic("x",18)}</button>
-    </div>
-    <p class=mu style="margin-bottom:10px;line-height:1.7">الوضع التلقائي يستخدم الصوت السحابي العصبي البشري مباشرة. اختر صوتاً محلياً أدناه فقط إذا أردت التبديل:</p>
-    <div style="max-height:46vh;overflow-y:auto">
-      <button class="mit" onclick="pickVo(-1)"><span>تلقائي (الصوت السحابي العصبي البشري)</span>${st.voice?"":ic("check",16)}</button>
-      ${VL.map((v,i)=>`<button class="mit" onclick="pickVo(${i})"><span class="en">${esc(v.name)}</span>${st.voice===v.name?ic("check",16):""}</button>`).join("")||"<p class=t2 style='line-height:1.8'>لا تتوفر أصوات محلية إضافية على جهازك؛ الوضع التلقائي العصبي يعمل بأعلى جودة.</p>"}
-    </div>
-  </div>`;
-  $("app").appendChild(d);
-}
-function pickVo(i){st.voice=i<0?"":VL[i].name;save();say("Hello! This is how I sound. Let us learn English together.");openVo()}
 
 const TH=[["auto","تلقائي","#241A5E","#8E88B5"],["aurora","أورورا","#120B2E","#2DD4BF"],["ocean","المحيط","#061425","#38BDF8"],["sunset","الغروب","#170A19","#FB923C"],["forest","الغابة","#08130E","#A3E635"],["gold","ذهبي","#0A0A0D","#D4AF37"],["rose","وردي","#4C1228","#E11D48"],["snow","ثلجي","#0F1F4B","#2563EB"]];
 function applyTh(){const r=document.documentElement;if(!st.theme||st.theme==="auto")r.removeAttribute("data-theme");else r.setAttribute("data-theme",st.theme)}
@@ -1824,7 +1938,7 @@ function onboard(){
   $("app").appendChild(o);
   let step=0,nm="";
   const draw=()=>{
-    if(step===0)o.innerHTML=`<div style="font-size:68px">🚀</div><h1 style="margin:0;font-size:26px;font-weight:900">أهلاً بك في Branglich</h1><p style="color:#B9B0E8;line-height:1.9;font-size:13px">منصتك الشاملة لإتقان الإنجليزية من A1 إلى C2<br>108 قصة وحوار ونقاش وتفاعل • 114 سؤال اختبار • صوت بشري عصبي</p><button class=btn onclick="ob(1)">هيا نبدأ</button>`;
+    if(step===0)o.innerHTML=`<div style="font-size:68px">🚀</div><h1 style="margin:0;font-size:26px;font-weight:900">أهلاً بك في Branglich</h1><p style="color:#B9B0E8;line-height:1.9;font-size:13px">منصتك الشاملة لإتقان الإنجليزية من A1 إلى C2<br>108 قصة وحوار ونقاش وتفاعل • 114 سؤال اختبار • صوت بشري طبيعي</p><button class=btn onclick="ob(1)">هيا نبدأ</button>`;
     else if(step===1)o.innerHTML=`<h2 style="margin:0;font-weight:900">ما اسمك؟</h2><input id=nin placeholder="اسمك أو لقبك" value="${esc(nm)}" style="direction:rtl;background:rgba(255,255,255,.08);color:#fff;border-color:rgba(255,255,255,.2)"><button class=btn onclick="ob(2)">التالي</button>`;
     else o.innerHTML=`<h2 style="margin:0;font-weight:900">ما مستواك الحالي؟</h2><div style="display:grid;grid-template-columns:1fr 1fr;gap:9px">${[["A1","مبتدئ"],["A2","أساسيات"],["B1","متوسط"],["B2","فوق المتوسط"],["C1","متقدم"],["C2","محترف"]].map(l=>`<button class=opt style="text-align:center;background:rgba(255,255,255,.07);color:#fff" onclick="ob(3,'${l[0]}')"><b>${l[0]}</b><br><span style="font-size:11px;color:#B9B0E8">${l[1]}</span></button>`).join("")}</div><button class=btn onclick="ob(3,'T')">🎯 لا أعرف، اختبرني (24 سؤالاً)</button>`;
   };
@@ -1838,29 +1952,8 @@ if(!st.ob)onboard();
 <script>
 /* ===== طبقة التحسينات: إصلاحات + نسخة احتياطية + موثوقية الصوت + محتوى جديد ===== */
 const _fc=fc;fc=function(){if(!st.words.some(w=>w.due<=Date.now())){toast("لا مراجعات مستحقة الآن");return}_fc()};
-/* --- موثوقية الصوت: تذكّر الخدمة المعطلة + تحميل مسبق + خيار الخصوصية --- */
-var BAD={};const ext=()=>st.ext!==false;
-const CH=(t,acc,g)=>{const pv=(POLLY_V[acc]||POLLY_V["en-US"])[g],q=encodeURIComponent(t);return[
-{name:"Polly Neural",label:`${pv} (${acc})`,url:`https://api.streamelements.com/kappa/v2/speech?voice=${pv}&text=${q}`},
-{name:"Youdao Human",label:`Youdao (${acc})`,url:`https://dict.youdao.com/dictvoice?audio=${q}&type=${acc==="en-GB"?1:2}`},
-{name:"Google TTS",label:`Google (${acc})`,url:`https://translate.googleapis.com/translate_tts?ie=UTF-8&client=gtx&tl=${encodeURIComponent(acc)}&q=${q}`}]};
-const okCh=chs=>chs.filter(c=>!(BAD[c.name]>Date.now()-3e5));
-function say(t,r,cb){const txt=String(t||"").trim();if(!txt)return null;unlockAudio();stopAudio();
-const spd=(typeof r==="number"&&r>0)?r:(st.spd||1),b=curBtn(),u={};if(lastU)lastU._x=true;lastU=u;
-if(st.voice||!ext()){speakBrowserSync(txt,spd,cb,u);return u}
-const chs=okCh(CH(txt,st.acc||"en-US",st.g||0));if(!chs.length){speakBrowserSync(txt,spd,cb,u);return u}
-if(b)b.classList.add("ld");
-const next=i=>{if(u._x){if(b)b.classList.remove("ld");return}
-if(i>=chs.length){if(b)b.classList.remove("ld");speakBrowserSync(txt,spd,cb,u);return}
-const ch=chs[i];let done=false;const fail=()=>{if(done)return;done=true;clearTimeout(wd);BAD[ch.name]=Date.now();next(i+1)};const wd=setTimeout(fail,2800);
-AEL.src=ch.url;AEL.playbackRate=spd;cur=AEL;
-AEL.onplaying=()=>{if(done)return;done=true;clearTimeout(wd);if(b)b.classList.remove("ld");activeEngine=ch.name+" ✓";activeVoiceLabel=ch.label;
-if(cb){const len=txt.length,tick=()=>{if(cur!==AEL||AEL.ended||AEL.paused)return;if(AEL.duration&&isFinite(AEL.duration))cb({name:"word",charIndex:Math.min(len-1,Math.floor(AEL.currentTime/AEL.duration*len))});raf=requestAnimationFrame(tick)};raf=requestAnimationFrame(tick)}};
-AEL.onended=()=>{clearTimeout(wd);cancelAnimationFrame(raf);if(b)b.classList.remove("ld");u.onend&&u.onend()};
-AEL.onerror=fail;try{const p=AEL.play();p&&p.catch&&p.catch(fail)}catch(e){fail()}};
-next(0);return u}
-const _pl=pl;pl=function(){_pl();try{if(P&&ext()&&!st.voice){const n=S[P.i].s[P.k+1];if(n){const c=okCh(CH(n[0],st.acc||"en-US",st.g||0))[0];if(c){const a=new Audio();a.preload="auto";a.referrerPolicy="no-referrer";a.src=c.url}}}}catch(e){}};
-function togExt(){st.ext=st.ext===false;save();openMenu()}
+/* --- تجهيز الجملة التالية مسبقاً لتُسمع بلا انتظار --- */
+const _pl=pl;pl=function(){_pl();try{if(P&&vxReady.has(vxSel().id))[P.k,P.k+1].forEach(k=>{const n=S[P.i].s[k];if(n)vxAudio(vxClean(n[0]),true).catch(()=>{})})}catch(e){}};
 /* --- نسخة احتياطية (نسخ/لصق، تعمل في أي بيئة) --- */
 function bkCode(){try{return btoa(unescape(encodeURIComponent(JSON.stringify(st))))}catch(e){return ""}}
 function bkClose(){const d=$("bk");if(d)d.remove()}
@@ -2129,9 +2222,7 @@ return sec("acct","cloud","الحساب والمزامنة",SB.s?"تقدمك م�
 const chipsF=(arr,cur,fn)=>`<div class="rowx">${arr.map(a=>`<button class="chip ${cur===a[0]?"on":""}" onclick="${fn}(${typeof a[0]==="string"?"'"+a[0]+"'":a[0]})">${a[1]}</button>`).join("")}</div>`;
 function stBody(){
 const prof=sec("prof","user","ملفي وهدفي","",`<label class=fl style="margin-top:0">الاسم</label><div class="nrow"><input id="stn" placeholder="اسمك" value="${esc(st.name||"")}"><button class="btn" onclick="stName()">حفظ</button></div><label class=fl>الهدف اليومي</label>${chipsF([[3,"هدف 3"],[5,"هدف 5"],[10,"هدف 10"],[20,"هدف 20"]],st.goal,"stGoal")}`);
-const snd=sec("snd","volume","الصوت والنطق","المحرك الحالي: "+esc(activeEngine),`<label class=fl style="margin-top:0">اللكنة</label>${chipsF([["en-US","أمريكي US"],["en-GB","بريطاني UK"]],st.acc||"en-US","setAcc")}<label class=fl>نوع الصوت</label>${chipsF([[0,"أنثى (Female)"],[1,"ذكر (Male)"]],st.g||0,"setG")}<label class=fl>سرعة النطق</label>${chipsF([[0.75,"بطيء 0.75x"],[0.9,"متوسط 0.9x"],[1,"طبيعي 1.0x"]],st.spd||1,"setSpd")}
-<button class="mit" style="margin-top:6px" onclick="togExt()">${ic("cloud",20)}<span>الصوت العصبي عبر الإنترنت</span><i class="chip ${st.ext===false?"":"on"}" style="font-style:normal;pointer-events:none">${st.ext===false?"متوقف":"مفعّل"}</i></button><p class=mu style="padding:0 6px 8px;line-height:1.7">عند التفعيل تُرسل الجملة المنطوقة إلى خدمات صوت عامة. أوقفه للاكتفاء بصوت المتصفح.</p>
-${mi("volume","اختبار الصوت","testSound()",1)}${mi("volume","فحص قنوات الصوت (تشخيص)","openAudioDiag()",1)}${mi("volume","اختيار صوت المتصفح (بديل)","openVo()",1)}`);
+const snd=sec("snd","volume","الصوت والنطق","صوت بشري يعمل داخل هاتفك",`<label class=fl style="margin-top:0">اللكنة</label>${chipsF([["en-US","أمريكي US"],["en-GB","بريطاني UK"]],st.acc||"en-US","setAcc")}<label class=fl>المتحدث</label>${chipsF([[0,"امرأة"],[1,"رجل"]],st.g||0,"setG")}<label class=fl>سرعة النطق</label>${chipsF([[0.75,"بطيء 0.75x"],[0.9,"متوسط 0.9x"],[1,"طبيعي 1.0x"]],st.spd||1,"setSpd")}<div id="vxbox" style="margin-top:12px">${vxStatusHTML()}</div>`);
 const thm=sec("thm","palette","المظهر والألوان","8 ثيمات",`<div class="sg">${TH.map(t=>`<button class="sw ${(st.theme||"auto")===t[0]?"on":""}" onclick="setThS('${t[0]}')"><i data-t="${t[0]}" style="background:linear-gradient(135deg,${t[2]},${t[3]})"></i>${t[1]}</button>`).join("")}</div>`);
 const dat=sec("dat","shield","البيانات","النسخ الاحتياطي ومسح التقدم",`${mi("download","نسخة احتياطية لتقدمي (تصدير / استيراد)","bkOpen()",1)}<button class="mit dg" id="rst" onclick="resetAsk()">${ic("trash",20)}<span>مسح كل التقدم من هذا الجهاز</span>${ic("chev",16)}</button>`);
 const app=sec("app","info","التطبيق","",`${mi("download","تثبيت التطبيق على الهاتف","inst()",1)}${mi("info","عن Branglich","toast('Branglich: 108 قصة وحوار ونقاش وتفاعل + 114 سؤال اختبار')",1)}<p class=mu style="text-align:center;margin-top:6px">Branglich • الإصدار 2.0</p>`);
@@ -2146,10 +2237,9 @@ if(!SB.s&&sbOn()&&!SB.caps&&!SB.capsTried)acCaps().then(()=>{if($("st")&&!SB.s)s
 function stName(){st.name=($("stn").value||"").trim();save();try{head()}catch(e){}toast("تم حفظ الاسم ✓")}
 function stGoal(n){st.goal=n;save();stOpen()}
 function setThS(id){st.theme=id;save();applyTh();stOpen()}
-function setAcc(a){st.acc=a;st.voice="";save();stOpen();say("Hello! Nice to meet you. How are you today?")}
-function setG(g){st.g=g;st.voice="";save();stOpen();say("Hello! Welcome to Branglich. Let us practice English.")}
+function setAcc(a){st.acc=a;save();vxState.err="";stOpen();if(vxReady.has(vxSel().id))vxSample()}
+function setG(g){st.g=g;save();vxState.err="";stOpen();if(vxReady.has(vxSel().id))vxSample()}
 function setSpd(s){st.spd=s;save();stOpen();say("This is the selected speaking speed.",s)}
-function togExt(){st.ext=st.ext===false;save();stOpen()}
 const _oth=openTh;openTh=function(){_oth();document.querySelectorAll("#ths .sw i").forEach((e,i)=>e.style.setProperty("--sw-pat",SW_PATS[TH[i][0]]))};
 
 /* القائمة الجانبية: مرتّبة في مكان واحد، والإعدادات خلف أيقونة الترس */
@@ -2162,7 +2252,7 @@ d.innerHTML=`<aside><div class="mh"><div class="av">${ic("user",24)}</div><div><
 <div class="mg">إنجازاتي</div>${mi("flame","إنجازاتي وإحصائياتي","bgOpen()")}</aside>`;
 $("app").appendChild(d);requestAnimationFrame(()=>d.classList.add("open"))};
 
-go(st.tab||"home");if(SB.s&&sbOn())sbPull().catch(()=>{});
+go(st.tab||"home");vxInit();if(SB.s&&sbOn())sbPull().catch(()=>{});
 acOAuthBack();
 </script>
 <script>
