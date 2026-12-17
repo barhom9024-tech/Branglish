@@ -2119,7 +2119,7 @@ else if(SB.s){const s=SB.s,nm=s.nm||st.name||(s.em||"").split("@")[0],lt=(nm||"?
 b=`<div class="acu"><div class="acav">${s.av?`<img src="${esc(s.av)}" alt="" referrerpolicy="no-referrer">`:esc(lt)}</div><div style="min-width:0"><b>${esc(nm)}</b><small class="en" style="overflow:hidden;text-overflow:ellipsis">${esc(s.em||"")}</small><small>الدخول عبر ${s.pv==="google"?"جوجل":"البريد الإلكتروني"} • آخر مزامنة: ${ago(SB.t)}</small></div></div><button class=btn onclick="acSync()">${ic("refresh",16)} مزامنة الآن</button><button class="btn g" style="margin-top:8px" onclick="sbOut()">${ic("logout",16)} تسجيل الخروج</button>`}
 else if(!sbOn())b=`<p class=t2 style="line-height:1.8">ميزة الحسابات لم تُفعَّل بعد في هذه النسخة. أدخل بيانات مشروع Supabase (مرة واحدة)، أو ضعها في ملف config.js لتعمل لكل المستخدمين.</p><details class="tipbox" open><summary style="font-weight:800;cursor:pointer">إعداد الاتصال</summary><input id="acu" class="en" placeholder="Project URL  (https://xxxx.supabase.co)"><input id="ack" class="en" placeholder="anon public key"><button class=btn onclick="acCfg()">حفظ الإعداد</button></details>`;
 else{const sg=SB.mode==="signup";
-b=`<p class=t2 style="line-height:1.8">سجّل لتحفظ تقدمك وكلماتك وتتابع من أي هاتف.</p>${showG?`<button class="gbtn" style="margin-top:10px" onclick="acGoogle()">${GSVG}<span>المتابعة عبر جوجل</span></button><div class="dv">أو بالبريد الإلكتروني</div>`:(WV?`<p class=mu style="line-height:1.7;margin-top:6px">الدخول بجوجل غير متاح داخل هذا المتصفح، استخدم البريد الإلكتروني.</p>`:"")}
+b=`<p class=t2 style="line-height:1.8">سجّل لتحفظ تقدمك وكلماتك وتتابع من أي هاتف.</p>${SB.bad?`<p style="color:#F43F5E;font-size:12px;line-height:1.7;margin:6px 0">⚠️ ${esc(SB.bad)}</p>`:""}<p class=mu style="margin:2px 0 6px"><a href="#" onclick="acResetCfg();return false" style="color:var(--ac)">تغيير إعداد Supabase</a></p>${showG?`<button class="gbtn" style="margin-top:10px" onclick="acGoogle()">${GSVG}<span>المتابعة عبر جوجل</span></button><div class="dv">أو بالبريد الإلكتروني</div>`:(WV?`<p class=mu style="line-height:1.7;margin-top:6px">الدخول بجوجل غير متاح داخل هذا المتصفح، استخدم البريد الإلكتروني.</p>`:"")}
 <div class="seg"><button class="${sg?"":"on"}" onclick="acMode('login')">دخول</button><button class="${sg?"on":""}" onclick="acMode('signup')">حساب جديد</button></div>
 <label class=fl>البريد الإلكتروني</label><input id="ace" type="email" inputmode="email" autocomplete="email" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="name@example.com" value="${esc(SB.fe||"")}" style="direction:ltr">
 <label class=fl>كلمة المرور</label><div class="pw"><input id="acp" type="password" autocomplete="${sg?"new-password":"current-password"}" placeholder="6 أحرف على الأقل" style="direction:ltr"><button type="button" class="eye" id="acey" aria-label="إظهار كلمة المرور" onclick="acEye()">${ic("eye",18)}</button></div>
@@ -2164,6 +2164,25 @@ $("app").appendChild(d);requestAnimationFrame(()=>d.classList.add("open"))};
 
 go(st.tab||"home");if(SB.s&&sbOn())sbPull().catch(()=>{});
 acOAuthBack();
+</script>
+<script>
+/* ===== إصلاح اتصال Supabase: كشف الرابط الميت + التحقق عند الحفظ + إعادة الضبط ===== */
+(function(){const c=window.BRG_CONFIG||{};if(c.url){try{const l=JSON.parse(localStorage.getItem("brg_cfg")||"{}");if(l.url&&String(l.url).replace(/\/+$/,"")!==String(c.url).replace(/\/+$/,"")){localStorage.removeItem("brg_cfg");localStorage.removeItem("brg_sess");SB.s=null}}catch(e){}}})();
+async function sbProbe(url,key){try{const r=await fetch(String(url).replace(/\/+$/,"")+"/auth/v1/settings",{headers:{apikey:key}});
+if(r.status===401||r.status===403)return{ok:false,why:"المفتاح (anon key) غير صحيح لهذا المشروع. انسخه من Project Settings ← API"};
+if(!r.ok)return{ok:false,why:"المشروع رد بخطأ "+r.status+". تأكد أنه يعمل وغير متوقف"};
+return{ok:true,j:await r.json().catch(()=>({}))}}catch(e){return{ok:false,net:true,why:"تعذّر الوصول إلى رابط المشروع. الرابط خاطئ أو المشروع محذوف. تحقق منه في لوحة Supabase"}}}
+async function acCaps(){if(SB.caps)return SB.caps;if(!sbOn())return{g:true};const c=CF(),p=await sbProbe(c.url,c.key);if(!p.ok)return{g:false,bad:p.why};SB.caps={g:!!(p.j.external&&p.j.external.google)};return SB.caps}
+async function acGoogle(){if(!sbOn())return;acMsg("جارٍ التحقق من الاتصال...",1);const k=await acCaps();if(k.bad){acMsg("❌ "+k.bad,0);return}
+if(k.g===false){acMsg(AE("provider is not enabled"),0);return}location.href=CF().url+"/auth/v1/authorize?provider=google&redirect_to="+encodeURIComponent(location.origin+location.pathname)}
+async function acCfg(){const u=(($("acu")||{}).value||"").trim().replace(/\/+$/,""),k=(($("ack")||{}).value||"").trim();
+if(!/^https:\/\/\S+\.\S+$/.test(u)){acMsg("الرابط يجب أن يبدأ بـ https ويشبه https://xxxx.supabase.co",0);return}
+if(k.length<20){acMsg("المفتاح قصير. انسخ anon public key كاملاً",0);return}
+acMsg("جارٍ فحص الاتصال...",1);const p=await sbProbe(u,k);if(!p.ok){acMsg("❌ "+p.why,0);return}
+try{localStorage.setItem("brg_cfg",JSON.stringify({url:u,key:k}));localStorage.removeItem("brg_sess")}catch(e){}SB.s=null;SB.caps=null;SB.capsTried=0;acMsg("✅ تم الاتصال بالمشروع. يمكنك الآن إنشاء حساب",2);stOpen("acct")}
+function acResetCfg(){if(window.BRG_CONFIG&&window.BRG_CONFIG.url){toast("الإعداد يأتي من ملف config.js. عدّله هناك على GitHub");return}
+try{localStorage.removeItem("brg_cfg");localStorage.removeItem("brg_sess")}catch(e){}SB.s=null;SB.caps=null;SB.capsTried=0;SB.msg="";toast("تم مسح إعداد Supabase. أدخل الإعداد الجديد");stOpen("acct")}
+setTimeout(async()=>{if(!sbOn())return;const c=CF(),p=await sbProbe(c.url,c.key);if(!p.ok){SB.bad=p.why;toast("⚠️ إعداد الحساب لا يعمل: "+p.why)}},2500);
 </script>
 </body>
 </html>
