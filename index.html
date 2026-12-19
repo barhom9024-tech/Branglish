@@ -1320,7 +1320,7 @@ function les(){
 
   $("v").innerHTML=`
     <div class=rowx>${levelChips}</div>
-    <input class=srch type=search placeholder="🔍 ابحث في 108 قصة وحوار ونقاش وتفاعل..." value="${esc(st.qsrch||"")}" oninput="st.qsrch=this.value;les()">
+    <input class=srch type=search placeholder="🔍 ابحث في ${S.length} قصة وحوار ونقاش وتفاعل..." value="${esc(st.qsrch||"")}" oninput="st.qsrch=this.value;les()">
     <div class=rowx>${catChips}</div>
     ${rows||`<div class=card style="text-align:center"><p class=t2>لا توجد وحدات مطابقة لهذا التصنيف في مستوى <b class=en>${f}</b>.</p><button class="btn g" style="margin-top:10px" onclick="st.catf='الكل';st.qsrch='';render()">عرض كل وحدات ${f} (18)</button></div>`}`;
 }
@@ -1453,7 +1453,7 @@ function rec(){
   const r=new SR();r.lang=st.acc||"en-US";$("ss").textContent="🎙️ تحدث الآن بوضوح...";
   r.onresult=e=>{const sp=e.results[0][0].transcript,d=diff(en,sp);$("sr").style.display="block";$("sr").innerHTML=`<b>دقة النطق: ${d.pct}%</b><p class=en style="margin-top:6px">${esc(sp)}</p><div class=sent style="font-size:15px">${d.html}</div>`;addMiss(d.miss);if(d.pct>=70){tone(1);done()}else tone(0);save()};
   let bad=0;r.onend=()=>{if(!bad)$("ss").textContent="اضغط للمحاولة مجدداً"};
-  r.onerror=e=>{bad=1;const ap=!!(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform());$("ss").textContent=e.error==="not-allowed"?(ap?"اسمح بالميكروفون: إعدادات الهاتف ← التطبيقات ← Branglich ← الأذونات":"اسمح بالميكروفون من إعدادات المتصفح"):e.error==="no-speech"?"لم أسمعك، اضغط وحاول مجدداً":"تعذر التسجيل، استمع وكرر بصوت عالٍ"};
+  r.onerror=e=>{bad=1;const ap=!!(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform());$("ss").textContent=e.error==="not-allowed"?(ap?"اسمح بالميكروفون: إعدادات الهاتف ← التطبيقات ← Branglich ← الأذونات":"اسمح بالميكروفون: اضغط أيقونة الإعدادات بجانب الرابط ← الأذونات ← الميكروفون ← سماح، ثم أعد تحميل الصفحة"):e.error==="no-speech"?"لم أسمعك، اضغط وحاول مجدداً":"تعذر التسجيل، استمع وكرر بصوت عالٍ"};
   try{r.start()}catch(e){}
 }
 function ordr(){const o=P.o,tk=(b,c,f)=>`<button class="tk ${c}" onclick="${f}(${b.i})">${esc(b.x)}</button>`;$("oa").innerHTML=o.ans.map((b,j)=>tk(b,o.c?(b.x===o.w[j]?"yes":"no"):"","otk")).join("")||'<span class=mu>اضغط الكلمات بالترتيب الصحيح</span>';$("ob").innerHTML=o.bank.filter(b=>!o.ans.includes(b)).map(b=>tk(b,"","opt2")).join("")}
