@@ -142,7 +142,7 @@ input,textarea{width:100%;padding:13px;border-radius:14px;border:2px solid var(-
 <meta name="apple-mobile-web-app-capable" content="yes">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-192.png">
-<script src="config.js" onerror="void 0"></script><script src="pack-1.js" onerror="void 0"></script><script src="pack-2.js" onerror="void 0"></script><script src="pack-3.js" onerror="void 0"></script><script src="pack-4.js" onerror="void 0"></script><script src="pack-5.js" onerror="void 0"></script><script src="pack-6.js" onerror="void 0"></script><script src="pack-7.js" onerror="void 0"></script><script src="pack-8.js" onerror="void 0"></script>
+<script src="config.js" onerror="void 0"></script><script src="pack-1.js" onerror="void 0"></script><script src="pack-2.js" onerror="void 0"></script><script src="pack-3.js" onerror="void 0"></script><script src="pack-4.js" onerror="void 0"></script><script src="pack-5.js" onerror="void 0"></script><script src="pack-6.js" onerror="void 0"></script><script src="pack-7.js" onerror="void 0"></script><script src="pack-8.js" onerror="void 0"></script><script src="pack-9.js" onerror="void 0"></script><script src="pack-10.js" onerror="void 0"></script><script src="pack-11.js" onerror="void 0"></script><script src="pack-12.js" onerror="void 0"></script><script src="pack-13.js" onerror="void 0"></script><script src="pack-14.js" onerror="void 0"></script><script src="pack-15.js" onerror="void 0"></script><script src="pack-16.js" onerror="void 0"></script>
 </head>
 <body>
 <div id="app">
@@ -1968,7 +1968,7 @@ o.innerHTML=`<div class=top><button class=x aria-label="إغلاق" onclick="bgC
 /* --- ربط الواجهة --- */
 const _h2=home;home=function(){_h2();const card=(t,s,f)=>`<button class="card row" style="width:100%;color:inherit;font:inherit;text-align:right" onclick="${f}"><div><h3>${t}</h3><p class=t2>${s}</p></div>${ic("chev",18)}</button>`;
 $("v").insertAdjacentHTML("beforeend",card("قواعد مصغّرة بالعربية","8 قواعد مع أمثلة وتمرين لكل قاعدة","grOpen()")+card("تدريب الأزواج الصوتية","ship أم sheep؟ درّب أذنك على الفروق الدقيقة","mpOpen()")+card("إنجازاتي وإحصائياتي",`${(st.bg||[]).length} من ${BG.length} شارة`,"bgOpen()"))};
-const _om2=openMenu;openMenu=function(){_om2();const a=$("mn").querySelector("aside");if(a)a.insertAdjacentHTML("beforeend",`<div class="mg">أدوات إضافية</div>${mi("cards","قواعد مصغّرة بالعربية","grOpen()")}${mi("volume","تدريب الأزواج الصوتية","mpOpen()")}${mi("flame","إنجازاتي وإحصائياتي","bgOpen()")}`)};
+const _om2=openMenu;openMenu=function(){_om2();const a=$("mn").querySelector("aside");if(a)a.insertAdjacentHTML("beforeend",`<div class="mg">أدوات إضافية</div>${mi("cards","قواعد مصغّرة بالعربية","grOpen()")}${mi("volume","الأزواج الصوتية","st.lsec='p';go('les')")}${mi("flame","إنجازاتي وإحصائياتي","bgOpen()")}`)};
 go(st.tab||"home");
 </script>
 <script>
@@ -2073,6 +2073,23 @@ les=function(){const f=st.lvf||st.cefr,cat=st.catf||"الكل",dn=x=>pct(x)===10
 const lv=LV.map(l=>{const a=S.filter(x=>x.l===l),d=a.filter(dn).length;return`<button class="lvb ${f===l?"on":""}" onclick="st.lvf='${l}';st.catf='الكل';st.qsrch='';render()"><b class=en>${l}</b><span>${LVN[l]}</span><i><u style="width:${a.length?Math.round(d*100/a.length):0}%"></u></i><small class=en>${d}/${a.length}</small></button>`}).join("");
 const seg=CATS.map(c=>{const n=inLv.filter(s=>c==="الكل"||s.cat===c).length;return`<button class="${cat===c?"on":""}" onclick="st.catf='${c}';render()">${CATN[c]}<small class=en>${n}</small></button>`}).join("");
 $("v").innerHTML=`<div class="lvg">${lv}</div><div class="lvi"><div><b>${LVN[f]}</b> <span class="en mu">${f}</span></div><span class="mu">${dl} من ${inLv.length} مكتملة</span></div><div class="bar"><i style="width:${inLv.length?Math.round(dl*100/inLv.length):0}%"></i></div><div class="seg5">${seg}</div><input class=srch type=search placeholder="🔍 ابحث في وحدات ${f}..." value="${esc(st.qsrch||"")}" oninput="lesF(this.value)"><div id="lsl">${lesBody()}</div>`};
+/* ===== الأزواج الصوتية: مجموعات + قسم داخل الدروس ===== */
+const MPK={"/ɪ/ ↔ /iː/":"v","/e/ ↔ /æ/":"v","/p/ ↔ /b/":"c","/f/ ↔ /v/":"c","/θ/ ↔ /s/":"c","/θ/ ↔ /t/":"c"};
+const MPT={"/ɪ/ ↔ /iː/":"الأولى قصيرة والثانية ممدودة","/e/ ↔ /æ/":"e شبه مغلقة وæ مفتوحة","/p/ ↔ /b/":"p مهموسة مع نفَس وb مجهورة","/f/ ↔ /v/":"f مهموسة وv مجهورة","/θ/ ↔ /s/":"اللسان بين الأسنان مقابل s","/θ/ ↔ /t/":"اللسان بين الأسنان مقابل t"};
+MP.forEach((m,i)=>{if(!m[3])m[3]=i<4?"/ɪ/ ↔ /iː/":i<6?"/e/ ↔ /æ/":i<8?"/p/ ↔ /b/":i===8?"/f/ ↔ /v/":i===9?"/θ/ ↔ /s/":"/θ/ ↔ /t/"});
+(function(){const have=new Set(MP.map(x=>x[0]+"|"+x[1]));(window.BRG_PACKS||[]).forEach(p=>(p.m||[]).forEach(G=>{MPK[G.g]=G.k;MPT[G.g]=G.tip;G.w.forEach(w=>{const k=w[0]+"|"+w[1];if(!have.has(k)){have.add(k);MP.push([w[0],w[1],G.tip,G.g])}})}))})();
+let MPG=null;
+const mpGroups=()=>{const o=[],m={};MP.forEach((p,i)=>{if(!m[p[3]]){m[p[3]]={g:p[3],k:MPK[p[3]]||"c",n:0};o.push(m[p[3]])}m[p[3]].n++});return o};
+mpOpen=function(){closeMenu();mpClose();const o=document.createElement("div");o.className="ov";o.id="mp";$("app").appendChild(o);const pool=MP.map((_,i)=>i).filter(i=>!MPG||MP[i][3]===MPG);MPS={n:0,ok:0,r:0,t:null,s:null,order:pool.sort(()=>Math.random()-.5).slice(0,10)};mpNext(true)};
+function mgdClose(){const o=$("mgd");if(o)o.remove()}
+function mpGrp(j){const x=mpGroups()[j];if(!x)return;MPG=x.g;mgdClose();const o=document.createElement("div");o.className="ov";o.id="mgd";
+const rows=MP.filter(m=>m[3]===x.g).map(m=>`<div class="card" style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px"><button class="chip en" onclick="say('${esc(m[0])}',.85)">${ic("volume",14)} ${esc(m[0])}</button><span class=mu>↔</span><button class="chip en" onclick="say('${esc(m[1])}',.85)">${ic("volume",14)} ${esc(m[1])}</button></div>`).join("");
+o.innerHTML=`<div class=top><button class=x aria-label="إغلاق" onclick="mgdClose()">${ic("x",18)}</button><b class=en>${esc(x.g)}</b><span style="width:36px"></span></div><div class=body><div class=card style="background:var(--acs)"><p style="line-height:1.9">${esc(MPT[x.g]||"")}</p><p class=mu style="margin-top:4px">اضغط كل كلمة لتسمعها، ثم قارن بين الصوتين.</p></div>${rows}<button class=btn style="margin-top:10px" onclick="mgdClose();mpOpen()">${ic("target",16)} تدرّب على هذه المجموعة</button></div>`;$("app").appendChild(o)}
+function lesP(){const gs=mpGroups(),card=(x)=>`<div class="card row" onclick="mpGrp(${gs.indexOf(x)})"><div style="flex:1;min-width:0"><h3 class=en style="margin:0 0 2px;direction:ltr;text-align:right">${esc(x.g)}</h3><p class=t2>${esc(MPT[x.g]||"")}</p><span class=mu>${x.n} زوجاً</span></div>${ic("chev",18)}</div>`,
+sec=(k,t)=>{const a=gs.filter(x=>x.k===k);return a.length?`<div class="sech"><span>${t}</span><em>${a.length} مجموعة</em></div>`+a.map(card).join(""):""};
+$("v").innerHTML=lesSw()+`<div class="card" style="background:var(--acs)"><h3 style="margin:0 0 4px">درّب أذنك على الأصوات المتشابهة</h3><p class=t2 style="line-height:1.8;margin-bottom:10px">${MP.length} زوجاً في ${gs.length} مجموعة. اختر مجموعة، أو ابدأ تدريباً عشوائياً من 10 أسئلة.</p><button class=btn onclick="MPG=null;mpOpen()">${ic("volume",16)} تدريب عشوائي</button></div>`+sec("v","الحركات (أصوات العلة)")+sec("c","الحروف الساكنة")}
+const lesSw=()=>{const u=(st.lsec||"u")==="u";return`<div class="seg" style="margin-top:0"><button class="${u?"on":""}" onclick="st.lsec='u';render()">الوحدات (${S.length})</button><button class="${u?"":"on"}" onclick="st.lsec='p';render()">الأزواج الصوتية (${MP.length})</button></div>`};
+const _les3=les;les=function(){if((st.lsec||"u")==="p")return lesP();_les3();$("v").insertAdjacentHTML("afterbegin",lesSw())};
 /* --- التثبيت كتطبيق + الخدمة للعمل بدون إنترنت (عند الاستضافة) --- */
 var DEF=null;window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();DEF=e});
 function inst(){if(DEF){DEF.prompt();DEF=null}else toast("من قائمة Chrome ⋮ اختر «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية»")}
@@ -2205,7 +2222,7 @@ const sub=SB.s?`<small class="en">${esc(SB.s.em||"")}</small>`:`<small>الحس�
 d.innerHTML=`<aside><div class="mh"><div class="av">${ic("user",24)}</div><div><b>${esc(st.name||"متعلم برنجليش")}</b><small class="en">${st.cefr} • ${st.xp} XP • ${streak()} 🔥</small></div><button class="x" aria-label="إغلاق" onclick="closeMenu()">${ic("x",18)}</button></div>
 <button class="mit mset" onclick="stOpen()">${ic("gear",22)}<span><b>الإعدادات والحساب</b>${sub}</span>${ic("chev",16)}</button>
 <div class="mg">التعلّم</div>${mi("home","الرئيسية","go('home')")}${mi("book","موسوعة الوحدات (108)","go('les')")}${mi("target","مركز الاختبارات (114 سؤالاً)","T=null;go('test')")}${mi("cards","مراجعتي الذكية","go('rev')")}${mi("book","مكتبة العبارات والمفردات","openLib()")}
-<div class="mg">التدريب والمهارات</div>${mi("book","نصوص القراءة والاستماع","psOpen()")}${mi("target","أخطاء العرب الشائعة","amOpen()")}${mi("cards","قواعد مصغّرة بالعربية","grOpen()")}${mi("volume","تدريب الأزواج الصوتية","mpOpen()")}${mi("mic","مختبر الصوتيات","phOpen()")}
+<div class="mg">التدريب والمهارات</div>${mi("book","نصوص القراءة والاستماع","psOpen()")}${mi("target","أخطاء العرب الشائعة","amOpen()")}${mi("cards","قواعد مصغّرة بالعربية","grOpen()")}${mi("volume","الأزواج الصوتية","st.lsec='p';go('les')")}${mi("mic","مختبر الصوتيات","phOpen()")}
 <div class="mg">إنجازاتي</div>${mi("flame","إنجازاتي وإحصائياتي","bgOpen()")}</aside>`;
 $("app").appendChild(d);requestAnimationFrame(()=>d.classList.add("open"))};
 
