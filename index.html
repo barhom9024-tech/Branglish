@@ -2050,6 +2050,29 @@ const chips=["الكل",...LV].map(l=>{const c=GR.filter(g=>l==="الكل"||g.l=
 const rows=GR.map((g,i)=>({g,i})).filter(({g})=>(lv==="الكل"||g.l===lv)&&(!q||g.t.toLowerCase().includes(q)||g.rule.includes(q)));
 bd.innerHTML=`<p class=t2 style="margin-bottom:10px;line-height:1.8">قواعد مختصرة بالعربية مع أمثلة وتمرين سريع • أُنجز ${dn.length} من ${GR.length}</p><div class="chips" style="display:flex;gap:6px;overflow-x:auto;padding-bottom:8px">${chips}</div><input id="grq" placeholder="ابحث في القواعد..." value="${esc(GRS.q||"")}" oninput="GRS.q=this.value;GRS.f=1;grr()" style="margin:6px 0 10px">`+(rows.map(({g,i})=>`<button class="card row" style="width:100%;color:inherit;font:inherit;text-align:right" onclick="GRS={i:${i},a:null,lv:'${lv}',q:''};grr()"><div><span class="mu en">${g.l} • ${LVN[g.l]}</span><h3 style="margin:2px 0" class=en>${esc(g.t)}</h3></div>${dn.includes(i)?ic("check",18):ic("chev",18)}</button>`).join("")||'<p class=mu style="text-align:center;padding:20px">لا نتائج</p>');
 if(GRS.f){GRS.f=0;const e=$("grq");if(e){e.focus();e.setSelectionRange(e.value.length,e.value.length)}}};
+/* ===== شاشة الدروس المنظّمة: مستويات ← أنواع ← قائمة مجمّعة ===== */
+(function(){const t=document.createElement("style");t.textContent=`
+.lvg{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
+.lvb{border:1px solid var(--bd);background:var(--card);border-radius:16px;padding:10px 6px 8px;display:flex;flex-direction:column;align-items:center;gap:2px;cursor:pointer;color:var(--tx);font-family:inherit}
+.lvb b{font:900 16px Cairo}.lvb span{font:700 11px Cairo;color:var(--mu)}.lvb small{font:700 10px Cairo;color:var(--mu)}
+.lvb i{display:block;width:70%;height:4px;border-radius:9px;background:var(--el);overflow:hidden;margin-top:4px}.lvb i u{display:block;height:100%;background:var(--ac)}
+.lvb.on{background:var(--ac);border-color:transparent;color:var(--acc)}.lvb.on span,.lvb.on small{color:inherit;opacity:.85}.lvb.on i{background:rgba(255,255,255,.3)}.lvb.on i u{background:#fff}
+.lvi{display:flex;justify-content:space-between;align-items:baseline;margin:2px 4px 0;font-size:13px}
+.seg5{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;background:var(--el);border:1px solid var(--bd);border-radius:16px;padding:4px;margin:12px 0 10px}
+.seg5 button{border:0;background:none;border-radius:12px;padding:7px 2px;font:800 11.5px Cairo;color:var(--tx2);cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:1px}.seg5 button small{font:700 10px Cairo;opacity:.7}.seg5 button.on{background:var(--ac);color:var(--acc)}
+.sech{display:flex;align-items:center;gap:8px;margin:14px 4px 8px;font:900 13px Cairo;color:var(--tx)}.sech::after{content:"";flex:1;height:1px;background:var(--bd)}.sech em{font:700 11px Cairo;color:var(--mu);font-style:normal;order:2}`;document.head.appendChild(t)})();
+const CATN={"الكل":"الكل","قصة":"قصص","حوار":"حوارات","نقاش":"نقاشات","تفاعل":"تفاعلات"};
+const lesRow=({s,i})=>`<div class="card row" onclick="play(${i})"><div style="flex:1;min-width:0"><div style="display:flex;align-items:center;gap:6px;margin-bottom:4px"><span class="badge ${CAT_CLS[s.cat]||""}">${esc(s.cat)}</span><span class="mu en">${s.l} • ${s.s.length} جمل</span></div><h3 style="margin:2px 0">${esc(s.t)}</h3><p class="en mu" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(s.s[0][0])}</p><div class=bar style="width:160px"><i style="width:${pct(s)}%"></i></div></div><span style="font-size:20px;flex-shrink:0">${pct(s)===100?ic("check",20):ic("play",20)}</span></div>`;
+function lesBody(){const f=st.lvf||st.cefr,cat=st.catf||"الكل",q=(st.qsrch||"").trim().toLowerCase();
+const list=S.map((s,i)=>({s,i})).filter(({s})=>s.l===f&&(cat==="الكل"||s.cat===cat)&&(!q||s.t.toLowerCase().includes(q)||s.s.some(p=>p[0].toLowerCase().includes(q)||p[1].includes(q))));
+if(!list.length)return`<div class=card style="text-align:center"><p class=t2>لا توجد وحدات مطابقة في مستوى <b class=en>${f}</b>.</p><button class="btn g" style="margin-top:10px" onclick="st.catf='الكل';st.qsrch='';render()">عرض كل وحدات ${f}</button></div>`;
+if(cat==="الكل"&&!q)return CATS.slice(1).map(c=>{const g=list.filter(({s})=>s.cat===c);return g.length?`<div class="sech"><span>${CATN[c]}</span><em>${g.length}</em></div>`+g.map(lesRow).join(""):""}).join("");
+return list.map(lesRow).join("")}
+function lesF(v){st.qsrch=v;const e=$("lsl");if(e)e.innerHTML=lesBody()}
+les=function(){const f=st.lvf||st.cefr,cat=st.catf||"الكل",dn=x=>pct(x)===100,inLv=S.filter(s=>s.l===f),dl=inLv.filter(dn).length;
+const lv=LV.map(l=>{const a=S.filter(x=>x.l===l),d=a.filter(dn).length;return`<button class="lvb ${f===l?"on":""}" onclick="st.lvf='${l}';st.catf='الكل';st.qsrch='';render()"><b class=en>${l}</b><span>${LVN[l]}</span><i><u style="width:${a.length?Math.round(d*100/a.length):0}%"></u></i><small class=en>${d}/${a.length}</small></button>`}).join("");
+const seg=CATS.map(c=>{const n=inLv.filter(s=>c==="الكل"||s.cat===c).length;return`<button class="${cat===c?"on":""}" onclick="st.catf='${c}';render()">${CATN[c]}<small class=en>${n}</small></button>`}).join("");
+$("v").innerHTML=`<div class="lvg">${lv}</div><div class="lvi"><div><b>${LVN[f]}</b> <span class="en mu">${f}</span></div><span class="mu">${dl} من ${inLv.length} مكتملة</span></div><div class="bar"><i style="width:${inLv.length?Math.round(dl*100/inLv.length):0}%"></i></div><div class="seg5">${seg}</div><input class=srch type=search placeholder="🔍 ابحث في وحدات ${f}..." value="${esc(st.qsrch||"")}" oninput="lesF(this.value)"><div id="lsl">${lesBody()}</div>`};
 /* --- التثبيت كتطبيق + الخدمة للعمل بدون إنترنت (عند الاستضافة) --- */
 var DEF=null;window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();DEF=e});
 function inst(){if(DEF){DEF.prompt();DEF=null}else toast("من قائمة Chrome ⋮ اختر «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية»")}
