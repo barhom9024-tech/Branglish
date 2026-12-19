@@ -16,10 +16,10 @@ jobs:
       - name: Prepare the app
         run: |
           mkdir -p app/www
-          cp index.html config.js manifest.webmanifest icon-192.png icon-512.png icon-maskable-512.png app/www/
+          cp index.html config.js manifest.webmanifest icon-192.png icon-512.png icon-maskable-512.png pack-*.js app/www/
           cd app
           npm init -y
-          npm install @capacitor/core@7 @capacitor/android@7
+          npm install @capacitor/core@7 @capacitor/android@7 @capacitor-community/speech-recognition@7
           npm install -D @capacitor/cli@7
           echo '{"appId":"com.barhom9024.branglich","appName":"Branglich","webDir":"www"}' > capacitor.config.json
           npx cap add android
