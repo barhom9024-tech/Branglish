@@ -19,10 +19,16 @@ jobs:
           cp index.html config.js manifest.webmanifest icon-192.png icon-512.png icon-maskable-512.png pack-*.js app/www/
           cd app
           npm init -y
-          npm install @capacitor/core@7 @capacitor/android@7 @capacitor-community/speech-recognition@7
+          npm install @capacitor/core@7 @capacitor/android@7 @capacitor-community/speech-recognition@7 @capacitor-community/text-to-speech@6.1.0
           npm install -D @capacitor/cli@7
-          echo '{"appId":"com.barhom9024.branglich","appName":"Branglich","webDir":"www"}' > capacitor.config.json
+          echo '{"appId":"com.barhom9024.branglich","appName":"Branglich","webDir":"www","backgroundColor":"#0B1030","android":{"adjustMarginsForEdgeToEdge":"auto"}}' > capacitor.config.json
           npx cap add android
+      - name: Android screen and audio
+        run: |
+          cd app/android/app/src/main
+          sed -i 's|<item name="android:background">@null</item>|<item name="android:background">@null</item><item name="android:windowBackground">#0B1030</item><item name="android:statusBarColor">#0B1030</item><item name="android:navigationBarColor">#0B1030</item><item name="android:windowLightStatusBar">false</item>|' res/values/styles.xml
+          F=$(find java -name MainActivity.java)
+          printf 'package com.barhom9024.branglich;\n\nimport com.getcapacitor.BridgeActivity;\n\npublic class MainActivity extends BridgeActivity {\n    @Override\n    public void onStart() {\n        super.onStart();\n        getBridge().getWebView().getSettings().setMediaPlaybackRequiresUserGesture(false);\n    }\n}\n' > "$F"
       - name: App icon
         run: |
           cd app
