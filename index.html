@@ -1121,43 +1121,70 @@ function curBtn(){
   }catch(x){return null}
 }
 
+const _MALE_VOICE_RE=/\bmale\b|-x-(iom|iol|tpd|rjs|gbb|gbd)\b|\b(david|mark|george|guy|ryan|andrew|daniel|matthew|brian|alex|fred|james|thomas|oliver|arthur|aaron|eric|christopher|steffan|nathan|william|michael|robert|john|paul|richard|charles|joseph|edward|sam|leo|liam|noah|ethan|lucas)\b/i;
+const _FEM_VOICE_RE=/\bfemale\b|-x-(sfg|tpf|tpc|iog|iob|gba|gbc|gbg)\b|\b(aria|jenny|sonia|salli|amy|libby|samantha|victoria|zira|ava|emma|joanna|natasha|zoe|karen|moira|tessa|allison|susan|helen|sarah|emily|anna|lisa|maria|claire|olivia|sophia|chloe|grace|ella|lily)\b/i;
+const _HIGH_Q_RE=/natural|neural|online|premium|enhanced|siri/i;
+
 function accVoices(){
   refreshVoices();
+  const base=VOICES_CACHE.filter(v=>!/espeak|compact|mbrola|festival/i.test(v.name));
   const re=(st.acc||"en-US")==="en-GB"?/^en[-_]GB/i:/^en[-_]US/i;
-  return VOICES_CACHE.filter(v=>re.test(v.lang)&&!/espeak|compact|mbrola|festival/i.test(v.name));
+  const exact=base.filter(v=>re.test(v.lang));
+  return exact.length?exact:base.filter(v=>/^en\b/i.test(v.lang));
 }
 
 function bestVoice(){
   const L=accVoices();
-  if(st.voice){const m=L.find(v=>v.name===st.voice);if(m)return m}
+  if(!L.length)return null;
+  if(st.voice){const m=VOICES_CACHE.find(v=>v.name===st.voice)||L.find(v=>v.name===st.voice);if(m)return m}
   const isMale=(st.g||0)===1;
-  const maleRe=/guy|ryan|andrew|daniel|matthew|brian|david|mark|alex|male|-x-(iom|iol|tpd|rjs|gbb|gbd)\b/i;
-  const femaleRe=/aria|jenny|sonia|salli|amy|libby|samantha|victoria|zira|ava|emma|female|-x-(sfg|tpf|tpc|iog|iob|gba|gbc|gbg)\b/i;
-  const genderMatch=v=>isMale?maleRe.test(v.name):femaleRe.test(v.name);
-  let v=L.find(x=>/natural|neural|online|premium|enhanced|siri/i.test(x.name)&&genderMatch(x));
+  const genderMatch=v=>isMale?_MALE_VOICE_RE.test(v.name):_FEM_VOICE_RE.test(v.name);
+  const notOpposite=v=>isMale?!_FEM_VOICE_RE.test(v.name):!_MALE_VOICE_RE.test(v.name);
+  // 1. High-quality voice matching requested gender
+  let v=L.find(x=>_HIGH_Q_RE.test(x.name)&&genderMatch(x));
   if(v)return v;
-  v=L.find(x=>/natural|neural|online|premium|enhanced|siri/i.test(x.name));
+  // 2. Google voice matching requested gender
+  v=L.find(x=>/google/i.test(x.name)&&genderMatch(x));
   if(v)return v;
-  v=L.find(x=>/google (us|uk) english/i.test(x.name)&&genderMatch(x));
+  // 3. Any voice matching requested gender
+  v=L.find(genderMatch);
   if(v)return v;
-  return L.find(x=>/google/i.test(x.name))||L.find(genderMatch)||L[0]||null;
+  // 4. High-quality voice that is NOT the opposite gender
+  v=L.find(x=>_HIGH_Q_RE.test(x.name)&&notOpposite(x));
+  if(v)return v;
+  // 5. Any voice that is NOT the opposite gender
+  v=L.find(notOpposite);
+  if(v)return v;
+  return L.find(x=>/google/i.test(x.name))||L[0]||null;
 }
 
 function speakBrowserSync(t,spd,cb,u){
   const ss=SS();
   if(!ss||typeof SpeechSynthesisUtterance==="undefined"){toast("تعذّر تشغيل الصوت — افتح الملف في Google Chrome");return false}
   try{
-    if(ss.speaking||ss.pending)ss.cancel();
+    const wasBusy=ss.speaking||ss.pending;
+    if(wasBusy)ss.cancel();
     const x=new SpeechSynthesisUtterance(t);
     x.lang=st.acc||"en-US";x.rate=spd;x.pitch=1;
     const v=bestVoice();
-    if(v){x.voice=v;activeEngine="صوت المتصفح الطبيعي ✓";activeVoiceLabel=v.name}
-    if((st.g||0)===1&&!(v&&/guy|ryan|andrew|daniel|matthew|brian|david|mark|alex|male|-x-(iom|iol|tpd|rjs|gbb|gbd)\b/i.test(v.name)))x.pitch=0.8;
-    else{activeEngine="صوت النظام";activeVoiceLabel=st.acc||"en-US"}
+    if(v){
+      x.voice=v;
+      x.lang=v.lang||st.acc||"en-US";
+      activeEngine="صوت المتصفح الطبيعي ✓";
+      activeVoiceLabel=v.name;
+    }else{
+      activeEngine="صوت النظام";
+      activeVoiceLabel=st.acc||"en-US";
+    }
+    if((st.g||0)===1&&!(v&&_MALE_VOICE_RE.test(v.name))){
+      x.pitch=0.85;
+    }
     if(cb)x.onboundary=cb;
-    x.onend=()=>{u.onend&&u.onend()};
+    x.onend=()=>{if(u&&!u._x&&u.onend)u.onend()};
     x.onerror=e=>{if(e.error&&!/interrupted|canceled/.test(e.error))toast("تعذّر تشغيل الصوت — تحقق من إعدادات الصوت")};
-    ss.resume();ss.speak(x);return true;
+    const startSpeak=()=>{if(u&&u._x)return;try{ss.resume();ss.speak(x)}catch(e){}};
+    if(wasBusy)setTimeout(startSpeak,60);else startSpeak();
+    return true;
   }catch(e){toast("تعذّر تشغيل الصوت — افتح الملف في Google Chrome");return false}
 }
 
@@ -1858,8 +1885,9 @@ const CH=(t,acc,g)=>{const q=encodeURIComponent(t);return[{name:"Google TTS",lab
 const okCh=chs=>chs.filter(c=>!(BAD[c.name]>Date.now()-3e5));
 function say(t,r,cb){const txt=String(t||"").trim();if(!txt)return null;unlockAudio();stopAudio();
 const spd=(typeof r==="number"&&r>0)?r:(st.spd||1),b=curBtn(),u={};if(lastU)lastU._x=true;lastU=u;
-if(st.voice||!ext()||navigator.onLine===false||(st.g||0)===1||(window.Capacitor&&st.nv&&st.nv[(st.acc||"en-US")+"-0"])){speakBrowserSync(txt,spd,cb,u);return u}
-const chs=okCh(CH(txt,st.acc||"en-US",st.g||0));if(!chs.length){speakBrowserSync(txt,spd,cb,u);return u}
+const g=st.g||0,acc=st.acc||"en-US";
+if(st.voice||!ext()||navigator.onLine===false||g===1||(window.Capacitor&&st.nv&&st.nv[acc+"-"+g])){speakBrowserSync(txt,spd,cb,u);return u}
+const chs=okCh(CH(txt,acc,g));if(!chs.length){speakBrowserSync(txt,spd,cb,u);return u}
 if(b)b.classList.add("ld");
 const next=i=>{if(u._x){if(b)b.classList.remove("ld");return}
 if(i>=chs.length){if(b)b.classList.remove("ld");speakBrowserSync(txt,spd,cb,u);return}
@@ -1867,10 +1895,10 @@ const ch=chs[i];let done=false;const fail=()=>{if(done)return;done=true;clearTim
 AEL.src=ch.url;AEL.playbackRate=spd;cur=AEL;
 AEL.onplaying=()=>{if(done)return;done=true;clearTimeout(wd);if(b)b.classList.remove("ld");activeEngine=ch.name+" ✓";activeVoiceLabel=ch.label;
 if(cb){const len=txt.length,tick=()=>{if(cur!==AEL||AEL.ended||AEL.paused)return;if(AEL.duration&&isFinite(AEL.duration))cb({name:"word",charIndex:Math.min(len-1,Math.floor(AEL.currentTime/AEL.duration*len))});raf=requestAnimationFrame(tick)};raf=requestAnimationFrame(tick)}};
-AEL.onended=()=>{clearTimeout(wd);cancelAnimationFrame(raf);if(b)b.classList.remove("ld");u.onend&&u.onend()};
+AEL.onended=()=>{clearTimeout(wd);cancelAnimationFrame(raf);if(b)b.classList.remove("ld");if(!u._x&&u.onend)u.onend()};
 AEL.onerror=fail;try{const p=AEL.play();p&&p.catch&&p.catch(fail)}catch(e){fail()}};
 next(0);return u}
-const _pl=pl;pl=function(){_pl();try{if(P&&ext()&&!st.voice){const n=S[P.i].s[P.k+1];if(n){const c=okCh(CH(n[0],st.acc||"en-US",st.g||0))[0];if(c){const a=new Audio();a.preload="auto";a.referrerPolicy="no-referrer";a.src=c.url}}}}catch(e){}};
+const _pl=pl;pl=function(){_pl();try{if(P&&ext()&&!st.voice&&(st.g||0)===0){const n=S[P.i].s[P.k+1];if(n){const c=okCh(CH(n[0],st.acc||"en-US",0))[0];if(c){const a=new Audio();a.preload="auto";a.referrerPolicy="no-referrer";a.src=c.url}}}}catch(e){}};
 function togExt(){st.ext=st.ext===false;save();openMenu()}
 /* --- نسخة احتياطية (نسخ/لصق، تعمل في أي بيئة) --- */
 function bkCode(){try{return btoa(unescape(encodeURIComponent(JSON.stringify(st))))}catch(e){return ""}}
@@ -2266,18 +2294,19 @@ if(i===0){unlockAudio();stopAudio();const c=CH(txt,st.acc||"en-US",0)[0];let don
 AEL.src=c.url;AEL.playbackRate=1;AEL.onplaying=()=>fin(ok,"✓ يعمل بنجاح");AEL.onended=null;AEL.onerror=()=>fin(bad,"✗ محجوب أو غير متاح");try{const p=AEL.play();p&&p.catch&&p.catch(()=>fin(bad,"✗ فشل التشغيل"))}catch(x){fin(bad,"✗ فشل التشغيل")}}
 else{stopAudio();speakBrowserSync(txt,st.spd||1,null,{})?ok("✓ يعمل (صوت الهاتف)"):bad("✗ لا يوجد صوت في الهاتف: ثبّت Google Speech Services")}};
 /* صوت الرجل/المرأة داخل APK: اختيار صوت من أصوات الهاتف */
-const MALE_RE=/\bmale\b|-x-(iom|iol|tpd|rjs|gbb|gbd)\b|\b(david|mark|george|guy|daniel|alex|fred|ryan|brian|matthew|james|thomas|oliver|arthur)\b/i,FEM_RE=/female|-x-(sfg|tpf|tpc|iog|iob|gba|gbc|gbg)\b|\b(zira|samantha|victoria|aria|jenny|sonia|amy|libby|ava|emma|salli|joanna)\b/i;
+const MALE_RE=/\bmale\b|-x-(iom|iol|tpd|rjs|gbb|gbd)\b|\b(david|mark|george|guy|daniel|alex|fred|ryan|brian|matthew|james|thomas|oliver|arthur|aaron|eric|christopher|steffan|nathan|william|michael|robert|john|paul|richard|charles|joseph|edward|sam|leo|liam|noah|ethan|lucas)\b/i,FEM_RE=/\bfemale\b|-x-(sfg|tpf|tpc|iog|iob|gba|gbc|gbg)\b|\b(zira|samantha|victoria|aria|jenny|sonia|amy|libby|ava|emma|salli|joanna|natasha|zoe|karen|moira|tessa|allison|susan|helen|sarah|emily|anna|lisa|maria|claire|olivia|sophia|chloe|grace|ella|lily)\b/i;
 let NVL=null;
 async function nvLoad(){if(NVL)return NVL;try{const r=await Capacitor.nativePromise("TextToSpeech","getSupportedVoices",{});NVL=(r.voices||[]).map((v,i)=>({i,name:v.name||v.voiceURI||"voice "+i,lang:String(v.lang||"").replace("_","-")}))}catch(e){NVL=[]}return NVL}
 const nvEn=L=>{const a=(st.acc||"en-US").toLowerCase(),en=L.filter(v=>v.lang.toLowerCase().startsWith("en")),ex=en.filter(v=>v.lang.toLowerCase()===a);return ex.length?ex:en};
 function nvPick(L){const g=st.g||0,c=nvEn(L);if(!c.length)return -1;const sv=st.nv&&st.nv[(st.acc||"en-US")+"-"+g];if(sv){const m=c.find(v=>v.name===sv);if(m)return m.i}
 const ok=g===1?(v=>MALE_RE.test(v.name)):(v=>FEM_RE.test(v.name)),no=g===1?(v=>FEM_RE.test(v.name)):(v=>MALE_RE.test(v.name));return(c.find(ok)||c.find(x=>!no(x))||c[0]).i}
-async function nvSpeak(t,spd){const L=await nvLoad(),i=nvPick(L),g=st.g||0,o={text:t,lang:st.acc||"en-US",rate:spd,pitch:(g===1&&!(i>=0&&MALE_RE.test(L[i].name)))?0.75:1,volume:1,queueStrategy:0};if(i>=0){o.voice=i;activeVoiceLabel=L[i].name}return Capacitor.nativePromise("TextToSpeech","speak",o)}
+async function nvSpeak(t,spd){const L=await nvLoad(),i=nvPick(L),g=st.g||0,v=L.find(x=>x.i===i),isMaleName=!!(v&&MALE_RE.test(v.name)),o={text:t,lang:(v&&v.lang)||st.acc||"en-US",rate:spd,pitch:(g===1&&!isMaleName)?0.85:1,volume:1,queueStrategy:0};if(i>=0){o.voice=i;activeVoiceLabel=v?v.name:(st.acc||"en-US")}return Capacitor.nativePromise("TextToSpeech","speak",o)}
 async function openNV(){closeMenu();const o=$("nvs");if(o)o.remove();const L=nvEn(await nvLoad()),cur=nvPick(NVL),d=document.createElement("div");d.id="nvs";d.className="sh";d.onclick=e=>{if(e.target===d)d.remove()};
 d.innerHTML=`<div><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px"><h3 style="margin:0">أصوات الهاتف الإنجليزية</h3><button class="x" aria-label="إغلاق" onclick="$('nvs').remove()">${ic("x",18)}</button></div><p class=t2 style="margin-bottom:10px;line-height:1.7">اضغط صوتاً لتسمعه وتحفظه ${(st.g||0)===1?"كصوت للرجل":"كصوت للمرأة"}. لإضافة أصوات: إعدادات الهاتف ← Text-to-speech ← Google ← تثبيت بيانات الصوت.</p>${L.length?L.map(v=>`<button class="mit" onclick="nvSet('${esc(v.name)}')">${ic("volume",18)}<span class="en" style="direction:ltr;text-align:left">${esc(v.name)} <small>${esc(v.lang)}${MALE_RE.test(v.name)?" • ♂":FEM_RE.test(v.name)?" • ♀":""}</small></span>${v.i===cur?ic("check",18):""}</button>`).join(""):'<p class=mu style="line-height:1.8">لم يُعثر على أصوات إنجليزية. ثبّت بيانات الصوت الإنجليزي من إعدادات Google Text-to-speech.</p>'}</div>`;$("app").appendChild(d)}
 function nvSet(n){st.nv=st.nv||{};st.nv[(st.acc||"en-US")+"-"+(st.g||0)]=n;save();const d=$("nvs");if(d)d.remove();say("Hello! This is my voice.")}
 go(st.tab||"home");if(SB.s&&sbOn())sbPull().catch(()=>{});
 acOAuthBack();
 </script>
+<script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"1954b47c125f43f8b4338b3c4f804e4f","spa":2}' crossorigin="anonymous"></script>
 </body>
 </html>
