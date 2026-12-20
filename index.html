@@ -1131,8 +1131,8 @@ function bestVoice(){
   const L=accVoices();
   if(st.voice){const m=L.find(v=>v.name===st.voice);if(m)return m}
   const isMale=(st.g||0)===1;
-  const maleRe=/guy|ryan|andrew|daniel|matthew|brian|david|mark|alex|male/i;
-  const femaleRe=/aria|jenny|sonia|salli|amy|libby|samantha|victoria|zira|ava|emma|female/i;
+  const maleRe=/guy|ryan|andrew|daniel|matthew|brian|david|mark|alex|male|-x-(iom|iol|tpd|rjs|gbb|gbd)\b/i;
+  const femaleRe=/aria|jenny|sonia|salli|amy|libby|samantha|victoria|zira|ava|emma|female|-x-(sfg|tpf|tpc|iog|iob|gba|gbc|gbg)\b/i;
   const genderMatch=v=>isMale?maleRe.test(v.name):femaleRe.test(v.name);
   let v=L.find(x=>/natural|neural|online|premium|enhanced|siri/i.test(x.name)&&genderMatch(x));
   if(v)return v;
@@ -1152,6 +1152,7 @@ function speakBrowserSync(t,spd,cb,u){
     x.lang=st.acc||"en-US";x.rate=spd;x.pitch=1;
     const v=bestVoice();
     if(v){x.voice=v;activeEngine="صوت المتصفح الطبيعي ✓";activeVoiceLabel=v.name}
+    if((st.g||0)===1&&!(v&&/guy|ryan|andrew|daniel|matthew|brian|david|mark|alex|male|-x-(iom|iol|tpd|rjs|gbb|gbd)\b/i.test(v.name)))x.pitch=0.8;
     else{activeEngine="صوت النظام";activeVoiceLabel=st.acc||"en-US"}
     if(cb)x.onboundary=cb;
     x.onend=()=>{u.onend&&u.onend()};
@@ -1857,7 +1858,7 @@ const CH=(t,acc,g)=>{const q=encodeURIComponent(t);return[{name:"Google TTS",lab
 const okCh=chs=>chs.filter(c=>!(BAD[c.name]>Date.now()-3e5));
 function say(t,r,cb){const txt=String(t||"").trim();if(!txt)return null;unlockAudio();stopAudio();
 const spd=(typeof r==="number"&&r>0)?r:(st.spd||1),b=curBtn(),u={};if(lastU)lastU._x=true;lastU=u;
-if(st.voice||!ext()||navigator.onLine===false){speakBrowserSync(txt,spd,cb,u);return u}
+if(st.voice||!ext()||navigator.onLine===false||(st.g||0)===1||(window.Capacitor&&st.nv&&st.nv[(st.acc||"en-US")+"-0"])){speakBrowserSync(txt,spd,cb,u);return u}
 const chs=okCh(CH(txt,st.acc||"en-US",st.g||0));if(!chs.length){speakBrowserSync(txt,spd,cb,u);return u}
 if(b)b.classList.add("ld");
 const next=i=>{if(u._x){if(b)b.classList.remove("ld");return}
@@ -2205,9 +2206,9 @@ return sec("acct","cloud","الحساب والمزامنة",SB.s?"تقدمك م�
 const chipsF=(arr,cur,fn)=>`<div class="rowx">${arr.map(a=>`<button class="chip ${cur===a[0]?"on":""}" onclick="${fn}(${typeof a[0]==="string"?"'"+a[0]+"'":a[0]})">${a[1]}</button>`).join("")}</div>`;
 function stBody(){
 const prof=sec("prof","user","ملفي وهدفي","",`<label class=fl style="margin-top:0">الاسم</label><div class="nrow"><input id="stn" placeholder="اسمك" value="${esc(st.name||"")}"><button class="btn" onclick="stName()">حفظ</button></div><label class=fl>الهدف اليومي</label>${chipsF([[3,"هدف 3"],[5,"هدف 5"],[10,"هدف 10"],[20,"هدف 20"]],st.goal,"stGoal")}`);
-const snd=sec("snd","volume","الصوت والنطق","المحرك الحالي: "+esc(activeEngine),`<label class=fl style="margin-top:0">اللكنة</label>${chipsF([["en-US","أمريكي US"],["en-GB","بريطاني UK"]],st.acc||"en-US","setAcc")}<label class=fl>سرعة النطق</label>${chipsF([[0.75,"بطيء 0.75x"],[0.9,"متوسط 0.9x"],[1,"طبيعي 1.0x"]],st.spd||1,"setSpd")}
+const snd=sec("snd","volume","الصوت والنطق","المحرك الحالي: "+esc(activeEngine),`<label class=fl style="margin-top:0">اللكنة</label>${chipsF([["en-US","أمريكي US"],["en-GB","بريطاني UK"]],st.acc||"en-US","setAcc")}<label class=fl>نوع الصوت</label>${chipsF([[0,"امرأة (Female)"],[1,"رجل (Male)"]],st.g||0,"setG")}<label class=fl>سرعة النطق</label>${chipsF([[0.75,"بطيء 0.75x"],[0.9,"متوسط 0.9x"],[1,"طبيعي 1.0x"]],st.spd||1,"setSpd")}
 <button class="mit" style="margin-top:6px" onclick="togExt()">${ic("cloud",20)}<span>الصوت العصبي عبر الإنترنت</span><i class="chip ${st.ext===false?"":"on"}" style="font-style:normal;pointer-events:none">${st.ext===false?"متوقف":"مفعّل"}</i></button><p class=mu style="padding:0 6px 8px;line-height:1.7">عند التفعيل تُرسل الجملة المنطوقة إلى خدمات صوت عامة. أوقفه للاكتفاء بصوت المتصفح.</p>
-${mi("volume","اختبار الصوت","testSound()",1)}${mi("volume","فحص الصوت","openAudioDiag()",1)}${window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform()?"":mi("volume","اختيار صوت المتصفح (بديل)","openVo()",1)}`);
+${mi("volume","اختبار الصوت","testSound()",1)}${mi("volume","فحص الصوت","openAudioDiag()",1)}${window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform()?mi("volume","اختيار صوت من الهاتف (رجل / امرأة)","openNV()",1):mi("volume","اختيار صوت المتصفح (بديل)","openVo()",1)}`);
 const thm=sec("thm","palette","المظهر والألوان","8 ثيمات",`<div class="sg">${TH.map(t=>`<button class="sw ${(st.theme||"auto")===t[0]?"on":""}" onclick="setThS('${t[0]}')"><i data-t="${t[0]}" style="background:linear-gradient(135deg,${t[2]},${t[3]})"></i>${t[1]}</button>`).join("")}</div>`);
 const dat=sec("dat","shield","البيانات","النسخ الاحتياطي ومسح التقدم",`${mi("download","نسخة احتياطية لتقدمي (تصدير / استيراد)","bkOpen()",1)}<button class="mit dg" id="rst" onclick="resetAsk()">${ic("trash",20)}<span>مسح كل التقدم من هذا الجهاز</span>${ic("chev",16)}</button>`);
 const app=sec("app","info","التطبيق","",`${mi("download","تثبيت التطبيق على الهاتف","inst()",1)}${mi("info","عن Branglich","aboutToast()",1)}<p class=mu style="text-align:center;margin-top:6px">Branglich • الإصدار 2.0</p>`);
@@ -2252,7 +2253,7 @@ function aboutToast(){toast("Branglich: "+S.length+" وحدة • "+GR.length+" 
 (function(){const C=window.Capacitor;if(!(C&&C.nativePromise&&C.isNativePlatform&&C.isNativePlatform()))return;
 const _sbs=speakBrowserSync,_sa=stopAudio;
 speakBrowserSync=function(t,spd,cb,u){activeEngine="صوت أندرويد الأصلي ✓";activeVoiceLabel=st.acc||"en-US";
-C.nativePromise("TextToSpeech","speak",{text:t,lang:st.acc||"en-US",rate:spd,pitch:1,volume:1,queueStrategy:0}).then(()=>{if(!u._x&&u.onend)u.onend()}).catch(()=>{_sbs(t,spd,cb,u)});return true};
+nvSpeak(t,spd).then(()=>{if(!u._x&&u.onend)u.onend()}).catch(()=>{_sbs(t,spd,cb,u)});return true};
 stopAudio=function(){_sa();try{C.nativePromise("TextToSpeech","stop",{}).catch(()=>{})}catch(e){}}})();
 /* فحص الصوت المبسّط (قنوات Polly وYoudao أُزيلت لأنها محجوبة) */
 openAudioDiag=function(){closeMenu();const o=$("adiag");if(o)o.remove();const d=document.createElement("div");d.id="adiag";d.className="sh";d.onclick=e=>{if(e.target===d)d.remove()};
@@ -2264,6 +2265,17 @@ const ok=m=>{if(e){e.textContent=m;e.style.color="#10B981"}},bad=m=>{if(e){e.tex
 if(i===0){unlockAudio();stopAudio();const c=CH(txt,st.acc||"en-US",0)[0];let done=false;const fin=(f,m)=>{if(!done){done=true;clearTimeout(wd);f(m)}},wd=setTimeout(()=>fin(bad,"✗ لا يستجيب — تحقق من الإنترنت"),4000);
 AEL.src=c.url;AEL.playbackRate=1;AEL.onplaying=()=>fin(ok,"✓ يعمل بنجاح");AEL.onended=null;AEL.onerror=()=>fin(bad,"✗ محجوب أو غير متاح");try{const p=AEL.play();p&&p.catch&&p.catch(()=>fin(bad,"✗ فشل التشغيل"))}catch(x){fin(bad,"✗ فشل التشغيل")}}
 else{stopAudio();speakBrowserSync(txt,st.spd||1,null,{})?ok("✓ يعمل (صوت الهاتف)"):bad("✗ لا يوجد صوت في الهاتف: ثبّت Google Speech Services")}};
+/* صوت الرجل/المرأة داخل APK: اختيار صوت من أصوات الهاتف */
+const MALE_RE=/\bmale\b|-x-(iom|iol|tpd|rjs|gbb|gbd)\b|\b(david|mark|george|guy|daniel|alex|fred|ryan|brian|matthew|james|thomas|oliver|arthur)\b/i,FEM_RE=/female|-x-(sfg|tpf|tpc|iog|iob|gba|gbc|gbg)\b|\b(zira|samantha|victoria|aria|jenny|sonia|amy|libby|ava|emma|salli|joanna)\b/i;
+let NVL=null;
+async function nvLoad(){if(NVL)return NVL;try{const r=await Capacitor.nativePromise("TextToSpeech","getSupportedVoices",{});NVL=(r.voices||[]).map((v,i)=>({i,name:v.name||v.voiceURI||"voice "+i,lang:String(v.lang||"").replace("_","-")}))}catch(e){NVL=[]}return NVL}
+const nvEn=L=>{const a=(st.acc||"en-US").toLowerCase(),en=L.filter(v=>v.lang.toLowerCase().startsWith("en")),ex=en.filter(v=>v.lang.toLowerCase()===a);return ex.length?ex:en};
+function nvPick(L){const g=st.g||0,c=nvEn(L);if(!c.length)return -1;const sv=st.nv&&st.nv[(st.acc||"en-US")+"-"+g];if(sv){const m=c.find(v=>v.name===sv);if(m)return m.i}
+const ok=g===1?(v=>MALE_RE.test(v.name)):(v=>FEM_RE.test(v.name)),no=g===1?(v=>FEM_RE.test(v.name)):(v=>MALE_RE.test(v.name));return(c.find(ok)||c.find(x=>!no(x))||c[0]).i}
+async function nvSpeak(t,spd){const L=await nvLoad(),i=nvPick(L),g=st.g||0,o={text:t,lang:st.acc||"en-US",rate:spd,pitch:(g===1&&!(i>=0&&MALE_RE.test(L[i].name)))?0.75:1,volume:1,queueStrategy:0};if(i>=0){o.voice=i;activeVoiceLabel=L[i].name}return Capacitor.nativePromise("TextToSpeech","speak",o)}
+async function openNV(){closeMenu();const o=$("nvs");if(o)o.remove();const L=nvEn(await nvLoad()),cur=nvPick(NVL),d=document.createElement("div");d.id="nvs";d.className="sh";d.onclick=e=>{if(e.target===d)d.remove()};
+d.innerHTML=`<div><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px"><h3 style="margin:0">أصوات الهاتف الإنجليزية</h3><button class="x" aria-label="إغلاق" onclick="$('nvs').remove()">${ic("x",18)}</button></div><p class=t2 style="margin-bottom:10px;line-height:1.7">اضغط صوتاً لتسمعه وتحفظه ${(st.g||0)===1?"كصوت للرجل":"كصوت للمرأة"}. لإضافة أصوات: إعدادات الهاتف ← Text-to-speech ← Google ← تثبيت بيانات الصوت.</p>${L.length?L.map(v=>`<button class="mit" onclick="nvSet('${esc(v.name)}')">${ic("volume",18)}<span class="en" style="direction:ltr;text-align:left">${esc(v.name)} <small>${esc(v.lang)}${MALE_RE.test(v.name)?" • ♂":FEM_RE.test(v.name)?" • ♀":""}</small></span>${v.i===cur?ic("check",18):""}</button>`).join(""):'<p class=mu style="line-height:1.8">لم يُعثر على أصوات إنجليزية. ثبّت بيانات الصوت الإنجليزي من إعدادات Google Text-to-speech.</p>'}</div>`;$("app").appendChild(d)}
+function nvSet(n){st.nv=st.nv||{};st.nv[(st.acc||"en-US")+"-"+(st.g||0)]=n;save();const d=$("nvs");if(d)d.remove();say("Hello! This is my voice.")}
 go(st.tab||"home");if(SB.s&&sbOn())sbPull().catch(()=>{});
 acOAuthBack();
 </script>
