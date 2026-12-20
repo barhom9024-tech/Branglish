@@ -2090,6 +2090,21 @@ sec=(k,t)=>{const a=gs.filter(x=>x.k===k);return a.length?`<div class="sech"><sp
 $("v").innerHTML=lesSw()+`<div class="card" style="background:var(--acs)"><h3 style="margin:0 0 4px">درّب أذنك على الأصوات المتشابهة</h3><p class=t2 style="line-height:1.8;margin-bottom:10px">${MP.length} زوجاً في ${gs.length} مجموعة. اختر مجموعة، أو ابدأ تدريباً عشوائياً من 10 أسئلة.</p><button class=btn onclick="MPG=null;mpOpen()">${ic("volume",16)} تدريب عشوائي</button></div>`+sec("v","الحركات (أصوات العلة)")+sec("c","الحروف الساكنة")}
 const lesSw=()=>{const u=(st.lsec||"u")==="u";return`<div class="seg" style="margin-top:0"><button class="${u?"on":""}" onclick="st.lsec='u';render()">الوحدات (${S.length})</button><button class="${u?"":"on"}" onclick="st.lsec='p';render()">الأزواج الصوتية (${MP.length})</button></div>`};
 const _les3=les;les=function(){if((st.lsec||"u")==="p")return lesP();_les3();$("v").insertAdjacentHTML("afterbegin",lesSw())};
+/* ===== الرئيسية والقائمة الجانبية: تنظيف وتوحيد ===== */
+(function(){const t=document.createElement("style");t.textContent=`
+.hm{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:8px 0 12px}
+.tile{border:1px solid var(--bd);background:var(--card);border-radius:18px;padding:14px;text-align:right;color:var(--tx);font-family:inherit;cursor:pointer;display:flex;flex-direction:column;gap:3px}
+.tile:active{transform:scale(.98)}
+.tile .ti{width:38px;height:38px;border-radius:13px;background:var(--acs);color:var(--ac);display:grid;place-items:center;margin-bottom:6px}
+.tile b{font:900 14px Cairo}.tile span{font:600 11px Cairo;color:var(--mu)}
+.hsec{font:900 13px Cairo;margin:16px 4px 2px;color:var(--tx)}`;document.head.appendChild(t)})();
+home=function(){const d=st.log[dk()]||0,p=Math.min(100,Math.round(d/st.goal*100)),list=S.filter(s=>s.l===st.cefr),cur=list.find(s=>pct(s)<100)||list[0]||S[0];
+const done=S.filter(s=>pct(s)===100).length,passed=Object.values(st.examScores).filter(sc=>sc>=70).length,gd=(st.gdone||[]).length;
+const T=[["book","الدروس",`${S.length} وحدة`,`${done} مكتملة`,"go('les')"],["cards","القواعد",`${GR.length} قاعدة`,`${gd} مكتملة`,"grOpen()"],["volume","الأزواج الصوتية",`${MP.length} زوجاً`,`${mpGroups().length} مجموعة`,"st.lsec='p';go('les')"],["target","الاختبارات",`${passed}/6 مجتازة`,"تحديد المستوى والإتقان","T=null;go('test')"],["book","المكتبة","عبارات ومفردات","بالنطق IPA","openLib()"],["mic","مختبر الصوتيات","أصوات الإنجليزية","تدريب النطق","phOpen()"]];
+$("v").innerHTML=`<div class=card><div style="display:flex;justify-content:space-between;align-items:center"><span class=mu>تابع التعلم • المستوى <b class=en>${cur.l}</b></span><span class="badge ${CAT_CLS[cur.cat]||""}">${esc(cur.cat)}</span></div><h3 style="margin-top:6px">${esc(cur.t)}</h3><p class="en mu" style="margin-bottom:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(cur.s[0][0])}</p><div class=bar><i style="width:${pct(cur)}%"></i></div><button class=btn style="margin-top:12px" onclick="play(${S.indexOf(cur)})">${ic("play",16)} ابدأ الوحدة</button></div>
+<div class=card><div class=row style="cursor:default;gap:12px"><div class=ring style="background:conic-gradient(var(--ac) ${p}%,var(--el) 0)"><div class=en>${d}/${st.goal}</div></div><div><h3>الهدف اليومي</h3><p class=t2>${d>=st.goal?"🎉 حققت هدف اليوم!":"باقٍ "+(st.goal-d)+" أنشطة لإتمام هدفك"}</p></div></div></div>
+<div class="hsec">ابدأ من هنا</div><div class="hm">${T.map(x=>`<button class="tile" onclick="${x[4]}"><span class="ti">${ic(x[0],20)}</span><b>${x[1]}</b><span>${x[2]}</span><span>${x[3]}</span></button>`).join("")}</div>`};
+
 /* --- التثبيت كتطبيق + الخدمة للعمل بدون إنترنت (عند الاستضافة) --- */
 var DEF=null;window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();DEF=e});
 function inst(){if(DEF){DEF.prompt();DEF=null}else toast("من قائمة Chrome ⋮ اختر «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية»")}
@@ -2226,6 +2241,15 @@ d.innerHTML=`<aside><div class="mh"><div class="av">${ic("user",24)}</div><div><
 <div class="mg">إنجازاتي</div>${mi("flame","إنجازاتي وإحصائياتي","bgOpen()")}</aside>`;
 $("app").appendChild(d);requestAnimationFrame(()=>d.classList.add("open"))};
 
+const mi2=(i,t,f,n)=>`<button class="mit" onclick="${f};closeMenu()">${ic(i,20)}<span>${t}</span>${n?`<i class="chip" style="font-style:normal;pointer-events:none">${n}</i>`:""}${ic("chev",16)}</button>`;
+openMenu=function(){closeMenu();const d=document.createElement("div");d.id="mn";d.className="mn";d.onclick=e=>{if(e.target===d)closeMenu()};
+const sub=SB.s?`<small class="en">${esc(SB.s.em||"")}</small>`:`<small>الحساب • الصوت • المظهر • البيانات</small>`;
+d.innerHTML=`<aside><div class="mh"><div class="av">${ic("user",24)}</div><div><b>${esc(st.name||"متعلم برنجليش")}</b><small class="en">${st.cefr} • ${st.xp} XP • ${streak()} 🔥</small></div><button class="x" aria-label="إغلاق" onclick="closeMenu()">${ic("x",18)}</button></div>
+<button class="mit mset" onclick="stOpen()">${ic("gear",22)}<span><b>الإعدادات والحساب</b>${sub}</span>${ic("chev",16)}</button>
+<div class="mg">تعلّم</div>${mi2("book","الدروس","st.lsec='u';go('les')",S.length)}${mi2("volume","الأزواج الصوتية","st.lsec='p';go('les')",MP.length)}${mi2("cards","القواعد","grOpen()",GR.length)}${mi2("book","المكتبة والمفردات","openLib()")}
+<div class="mg">تدرّب</div>${mi2("book","نصوص القراءة والاستماع","psOpen()")}${mi2("target","أخطاء العرب الشائعة","amOpen()")}${mi2("mic","مختبر الصوتيات","phOpen()")}
+<div class="mg">قيّم نفسك</div>${mi2("target","الاختبارات","T=null;go('test')")}${mi2("cards","مراجعتي الذكية","go('rev')")}${mi2("flame","إنجازاتي وإحصائياتي","bgOpen()")}</aside>`;
+$("app").appendChild(d);requestAnimationFrame(()=>d.classList.add("open"))};
 go(st.tab||"home");if(SB.s&&sbOn())sbPull().catch(()=>{});
 acOAuthBack();
 </script>
