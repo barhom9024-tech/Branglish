@@ -1783,7 +1783,7 @@ function openMenu(){
     ${mi("palette","الثيمات والألوان (8 ثيمات)","openTh()")}
 
     <div class="mg">أخرى</div>
-    ${mi("info","عن Branglich","toast('Branglich: 108 قصة وحوار ونقاش وتفاعل + 114 سؤال اختبار')",1)}
+    ${mi("info","عن Branglich","aboutToast()",1)}
     <button class="mit dg" id="rst" onclick="resetAsk()">${ic("trash",20)}<span>مسح كل التقدم</span>${ic("chev",16)}</button>
   </aside>`;
   $("app").appendChild(d);requestAnimationFrame(()=>d.classList.add("open"));
@@ -1837,7 +1837,7 @@ function onboard(){
   $("app").appendChild(o);
   let step=0,nm="";
   const draw=()=>{
-    if(step===0)o.innerHTML=`<div style="font-size:68px">🚀</div><h1 style="margin:0;font-size:26px;font-weight:900">أهلاً بك في Branglich</h1><p style="color:#B9B0E8;line-height:1.9;font-size:13px">منصتك الشاملة لإتقان الإنجليزية من A1 إلى C2<br>108 قصة وحوار ونقاش وتفاعل • 114 سؤال اختبار • صوت بشري عصبي</p><button class=btn onclick="ob(1)">هيا نبدأ</button>`;
+    if(step===0)o.innerHTML=`<div style="font-size:68px">🚀</div><h1 style="margin:0;font-size:26px;font-weight:900">أهلاً بك في Branglich</h1><p style="color:#B9B0E8;line-height:1.9;font-size:13px">منصتك الشاملة لإتقان الإنجليزية من A1 إلى C2<br>قصص وحوارات ونقاشات • قواعد • أزواج صوتية • صوت بشري عصبي</p><button class=btn onclick="ob(1)">هيا نبدأ</button>`;
     else if(step===1)o.innerHTML=`<h2 style="margin:0;font-weight:900">ما اسمك؟</h2><input id=nin placeholder="اسمك أو لقبك" value="${esc(nm)}" style="direction:rtl;background:rgba(255,255,255,.08);color:#fff;border-color:rgba(255,255,255,.2)"><button class=btn onclick="ob(2)">التالي</button>`;
     else o.innerHTML=`<h2 style="margin:0;font-weight:900">ما مستواك الحالي؟</h2><div style="display:grid;grid-template-columns:1fr 1fr;gap:9px">${[["A1","مبتدئ"],["A2","أساسيات"],["B1","متوسط"],["B2","فوق المتوسط"],["C1","متقدم"],["C2","محترف"]].map(l=>`<button class=opt style="text-align:center;background:rgba(255,255,255,.07);color:#fff" onclick="ob(3,'${l[0]}')"><b>${l[0]}</b><br><span style="font-size:11px;color:#B9B0E8">${l[1]}</span></button>`).join("")}</div><button class=btn onclick="ob(3,'T')">🎯 لا أعرف، اختبرني (24 سؤالاً)</button>`;
   };
@@ -2213,7 +2213,7 @@ const snd=sec("snd","volume","الصوت والنطق","المحرك الحال�
 ${mi("volume","اختبار الصوت","testSound()",1)}${mi("volume","فحص قنوات الصوت (تشخيص)","openAudioDiag()",1)}${mi("volume","اختيار صوت المتصفح (بديل)","openVo()",1)}`);
 const thm=sec("thm","palette","المظهر والألوان","8 ثيمات",`<div class="sg">${TH.map(t=>`<button class="sw ${(st.theme||"auto")===t[0]?"on":""}" onclick="setThS('${t[0]}')"><i data-t="${t[0]}" style="background:linear-gradient(135deg,${t[2]},${t[3]})"></i>${t[1]}</button>`).join("")}</div>`);
 const dat=sec("dat","shield","البيانات","النسخ الاحتياطي ومسح التقدم",`${mi("download","نسخة احتياطية لتقدمي (تصدير / استيراد)","bkOpen()",1)}<button class="mit dg" id="rst" onclick="resetAsk()">${ic("trash",20)}<span>مسح كل التقدم من هذا الجهاز</span>${ic("chev",16)}</button>`);
-const app=sec("app","info","التطبيق","",`${mi("download","تثبيت التطبيق على الهاتف","inst()",1)}${mi("info","عن Branglich","toast('Branglich: 108 قصة وحوار ونقاش وتفاعل + 114 سؤال اختبار')",1)}<p class=mu style="text-align:center;margin-top:6px">Branglich • الإصدار 2.0</p>`);
+const app=sec("app","info","التطبيق","",`${mi("download","تثبيت التطبيق على الهاتف","inst()",1)}${mi("info","عن Branglich","aboutToast()",1)}<p class=mu style="text-align:center;margin-top:6px">Branglich • الإصدار 2.0</p>`);
 return stAcct()+prof+snd+thm+dat+app}
 function stClose(){const d=$("st");if(d)d.remove()}
 function stOpen(f){closeMenu();const o=$("st");let sc=0;if(o){const e=$("ace");if(e)SB.fe=e.value;const b0=o.querySelector(".body");sc=b0?b0.scrollTop:0;o.remove()}
@@ -2250,6 +2250,7 @@ d.innerHTML=`<aside><div class="mh"><div class="av">${ic("user",24)}</div><div><
 <div class="mg">تدرّب</div>${mi2("book","نصوص القراءة والاستماع","psOpen()")}${mi2("target","أخطاء العرب الشائعة","amOpen()")}${mi2("mic","مختبر الصوتيات","phOpen()")}
 <div class="mg">قيّم نفسك</div>${mi2("target","الاختبارات","T=null;go('test')")}${mi2("cards","مراجعتي الذكية","go('rev')")}${mi2("flame","إنجازاتي وإحصائياتي","bgOpen()")}</aside>`;
 $("app").appendChild(d);requestAnimationFrame(()=>d.classList.add("open"))};
+function aboutToast(){toast("Branglich: "+S.length+" وحدة • "+GR.length+" قاعدة • "+MP.length+" زوجاً صوتياً")}
 go(st.tab||"home");if(SB.s&&sbOn())sbPull().catch(()=>{});
 acOAuthBack();
 </script>
