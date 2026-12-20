@@ -61,7 +61,7 @@
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 :root{padding-top:env(safe-area-inset-top,0px)}
 html,body{margin:0;height:100%;background:var(--bg);color:var(--tx);font-family:Cairo,sans-serif}
-#app{max-width:430px;height:100dvh;margin:0 auto;display:flex;flex-direction:column;background:var(--bg);position:relative;overflow:hidden}
+#app{max-width:min(100%,560px);height:100dvh;margin:0 auto;display:flex;flex-direction:column;background:var(--bg);position:relative;overflow:hidden}
 .en{direction:ltr;unicode-bidi:isolate;text-align:left}
 header{background:radial-gradient(circle at 14% -12%,var(--orb-1),transparent 58%),radial-gradient(circle at 90% 108%,var(--orb-2),transparent 55%),var(--hd);color:#fff;padding:16px 18px 26px;flex-shrink:0;position:relative;overflow:hidden}
 header::before{content:"";position:absolute;inset:-24px;background-image:var(--pat-hd);background-size:var(--pat-sz);background-repeat:repeat;pointer-events:none;z-index:0;animation:patDrift 28s linear infinite}
@@ -1167,7 +1167,7 @@ function say(t,r,cb){
   const spd=(typeof r==="number"&&r>0)?r:(st.spd||1);
   const b=curBtn(),u={};
   if(lastU)lastU._x=true;lastU=u;
-  if(st.voice){speakBrowserSync(cleanText,spd,cb,u);return u}
+  if(st.voice||navigator.onLine===false){speakBrowserSync(cleanText,spd,cb,u);return u}
 
   const acc=st.acc||"en-US",g=st.g||0;
   const pollyVoice=(POLLY_V[acc]||POLLY_V["en-US"])[g];
@@ -1860,7 +1860,7 @@ const CH=(t,acc,g)=>{const pv=(POLLY_V[acc]||POLLY_V["en-US"])[g],q=encodeURICom
 const okCh=chs=>chs.filter(c=>!(BAD[c.name]>Date.now()-3e5));
 function say(t,r,cb){const txt=String(t||"").trim();if(!txt)return null;unlockAudio();stopAudio();
 const spd=(typeof r==="number"&&r>0)?r:(st.spd||1),b=curBtn(),u={};if(lastU)lastU._x=true;lastU=u;
-if(st.voice||!ext()){speakBrowserSync(txt,spd,cb,u);return u}
+if(st.voice||!ext()||navigator.onLine===false){speakBrowserSync(txt,spd,cb,u);return u}
 const chs=okCh(CH(txt,st.acc||"en-US",st.g||0));if(!chs.length){speakBrowserSync(txt,spd,cb,u);return u}
 if(b)b.classList.add("ld");
 const next=i=>{if(u._x){if(b)b.classList.remove("ld");return}
@@ -2251,6 +2251,12 @@ d.innerHTML=`<aside><div class="mh"><div class="av">${ic("user",24)}</div><div><
 <div class="mg">قيّم نفسك</div>${mi2("target","الاختبارات","T=null;go('test')")}${mi2("cards","مراجعتي الذكية","go('rev')")}${mi2("flame","إنجازاتي وإحصائياتي","bgOpen()")}</aside>`;
 $("app").appendChild(d);requestAnimationFrame(()=>d.classList.add("open"))};
 function aboutToast(){toast("Branglich: "+S.length+" وحدة • "+GR.length+" قاعدة • "+MP.length+" زوجاً صوتياً")}
+/* صوت أندرويد الأصلي داخل APK (يُستعمل عند فشل الصوت الإلكتروني أو انقطاع الإنترنت) */
+(function(){const C=window.Capacitor;if(!(C&&C.nativePromise&&C.isNativePlatform&&C.isNativePlatform()))return;
+const _sbs=speakBrowserSync,_sa=stopAudio;
+speakBrowserSync=function(t,spd,cb,u){activeEngine="صوت أندرويد الأصلي ✓";activeVoiceLabel=st.acc||"en-US";
+C.nativePromise("TextToSpeech","speak",{text:t,lang:st.acc||"en-US",rate:spd,pitch:1,volume:1,queueStrategy:0}).then(()=>{if(!u._x&&u.onend)u.onend()}).catch(()=>{_sbs(t,spd,cb,u)});return true};
+stopAudio=function(){_sa();try{C.nativePromise("TextToSpeech","stop",{}).catch(()=>{})}catch(e){}}})();
 go(st.tab||"home");if(SB.s&&sbOn())sbPull().catch(()=>{});
 acOAuthBack();
 </script>
