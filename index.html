@@ -1078,6 +1078,7 @@ C2:[
 let st={xp:0,log:{},cefr:"A1",name:"",goal:5,done:[],words:[],ob:0,tab:"home",lvf:null,catf:"الكل",qsrch:"",acc:"en-US",g:0,spd:1,voice:"",theme:"auto",examScores:{}};
 try{st={...st,...JSON.parse(localStorage.getItem("brg")||"{}")}}catch(e){}
 if(!st.examScores)st.examScores={};
+st.g=0;
 const save=()=>{try{localStorage.setItem("brg",JSON.stringify(st))}catch(e){}head()};
 const dk=d=>(d||new Date()).toLocaleDateString("en-CA"),act=(n=1)=>{st.log[dk()]=(st.log[dk()]||0)+n};
 function streak(){let n=0,d=new Date();if(!(st.log[dk(d)]>0))d.setDate(d.getDate()-1);while(st.log[dk(d)]>0){n++;d.setDate(d.getDate()-1)}return n}
@@ -1086,11 +1087,11 @@ function toast(m){const t=$("toast");t.textContent=m;t.style.display="block";cle
 /* ==================== 5. SYNCHRONOUS 3-TIER HUMAN NEURAL AUDIO ENGINE ==================== */
 const SS=()=>{try{return window.speechSynthesis||null}catch(e){return null}};
 var AC=null,raf=0,cur=null,lastU=null,audioUnlocked=false;
-var activeEngine="صوت بشري عصبي ✓",activeVoiceLabel="Neural US";
+var activeEngine="صوت بشري عصبي ✓",activeVoiceLabel="Joanna (en-US)";
 const AEL=new Audio();
 const SIL="data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA";
 AEL.preload="auto";AEL.referrerPolicy="no-referrer";AEL.preservesPitch=true;AEL.webkitPreservesPitch=true;
-const POLLY_V={"en-US":["Joanna","Matthew"],"en-GB":["Amy","Brian"]};
+const POLLY_V={"en-US":["Joanna"],"en-GB":["Amy"]};
 
 let VOICES_CACHE=[];
 function refreshVoices(){const ss=SS();if(ss)VOICES_CACHE=ss.getVoices()||[]}
@@ -1130,30 +1131,31 @@ function accVoices(){
  const base=VOICES_CACHE.filter(v=>!/espeak|compact|mbrola|festival/i.test(v.name));
  const re=(st.acc||"en-US")==="en-GB"?/^en[-_]GB/i:/^en[-_]US/i;
  const exact=base.filter(v=>re.test(v.lang));
- return exact.length?exact:base.filter(v=>/^en\b/i.test(v.lang));
+ const pool=exact.length?exact:base.filter(v=>/^en\b/i.test(v.lang));
+ const femPool=pool.filter(v=>!_MALE_VOICE_RE.test(v.name));
+ return femPool.length?femPool:pool;
 }
 
 function bestVoice(){
  const L=accVoices();
  if(!L.length)return null;
- if(st.voice){const m=VOICES_CACHE.find(v=>v.name===st.voice)||L.find(v=>v.name===st.voice);if(m)return m}
- const isMale=(st.g||0)===1;
- const genderMatch=v=>isMale?_MALE_VOICE_RE.test(v.name):_FEM_VOICE_RE.test(v.name);
- const notOpposite=v=>isMale?!_FEM_VOICE_RE.test(v.name):!_MALE_VOICE_RE.test(v.name);
- // 1. High-quality voice matching requested gender
- let v=L.find(x=>_HIGH_Q_RE.test(x.name)&&genderMatch(x));
+ if(st.voice&&!_MALE_VOICE_RE.test(st.voice)){const m=VOICES_CACHE.find(v=>v.name===st.voice)||L.find(v=>v.name===st.voice);if(m)return m}
+ const isFem=v=>_FEM_VOICE_RE.test(v.name);
+ const notMale=v=>!_MALE_VOICE_RE.test(v.name);
+ // 1. High-quality female voice
+ let v=L.find(x=>_HIGH_Q_RE.test(x.name)&&isFem(x));
  if(v)return v;
- // 2. Google voice matching requested gender
- v=L.find(x=>/google/i.test(x.name)&&genderMatch(x));
+ // 2. Google female voice
+ v=L.find(x=>/google/i.test(x.name)&&isFem(x));
  if(v)return v;
- // 3. Any voice matching requested gender
- v=L.find(genderMatch);
+ // 3. Any female voice
+ v=L.find(isFem);
  if(v)return v;
- // 4. High-quality voice that is NOT the opposite gender
- v=L.find(x=>_HIGH_Q_RE.test(x.name)&&notOpposite(x));
+ // 4. High-quality non-male voice
+ v=L.find(x=>_HIGH_Q_RE.test(x.name)&&notMale(x));
  if(v)return v;
- // 5. Any voice that is NOT the opposite gender
- v=L.find(notOpposite);
+ // 5. Any non-male voice
+ v=L.find(notMale);
  if(v)return v;
  return L.find(x=>/google/i.test(x.name))||L[0]||null;
 }
@@ -1176,9 +1178,6 @@ function speakBrowserSync(t,spd,cb,u){
  activeEngine="صوت النظام";
  activeVoiceLabel=st.acc||"en-US";
  }
- if((st.g||0)===1&&!(v&&_MALE_VOICE_RE.test(v.name))){
- x.pitch=0.85;
- }
  if(cb)x.onboundary=cb;
  x.onend=()=>{if(u&&!u._x&&u.onend)u.onend()};
  x.onerror=e=>{if(e.error&&!/interrupted|canceled/.test(e.error))toast("تعذّر تشغيل الصوت — تحقق من إعدادات الصوت")};
@@ -1197,8 +1196,8 @@ function say(t,r,cb){
  if(lastU)lastU._x=true;lastU=u;
  if(st.voice||navigator.onLine===false){speakBrowserSync(cleanText,spd,cb,u);return u}
 
- const acc=st.acc||"en-US",g=st.g||0;
- const pollyVoice=(POLLY_V[acc]||POLLY_V["en-US"])[g];
+ const acc=st.acc||"en-US";
+ const pollyVoice=(POLLY_V[acc]||POLLY_V["en-US"])[0];
  const youdaoType=acc==="en-GB"?1:2;
  const channels=[
  {name:"Polly Neural",label:`${pollyVoice} (${acc})`,url:`https://translate.googleapis.com/translate_tts?ie=UTF-8&client=gtx&tl=${encodeURIComponent(acc)}&q=${encodeURIComponent(cleanText)}`},
@@ -1757,8 +1756,8 @@ function openAudioDiag(){
 
 function testSingleCh(idx){
  unlockAudio();stopAudio();
- const txt="Hello! Testing audio channel.",acc=st.acc||"en-US",g=st.g||0;
- const pollyVoice=(POLLY_V[acc]||POLLY_V["en-US"])[g];
+ const txt="Hello! Testing audio channel.",acc=st.acc||"en-US";
+ const pollyVoice=(POLLY_V[acc]||POLLY_V["en-US"])[0];
  const urls=[
  `https://translate.googleapis.com/translate_tts?ie=UTF-8&client=gtx&tl=${encodeURIComponent(acc)}&q=${encodeURIComponent(txt)}`,
  `https://translate.googleapis.com/translate_tts?ie=UTF-8&client=gtx&tl=${encodeURIComponent(acc)}&q=${encodeURIComponent(txt)}`,
@@ -1801,11 +1800,10 @@ function openMenu(){
 
  <div class="mg"><span>الصوت والنطق</span><span style="color:var(--ac)">${activeEngine}</span></div>
  <div class="rowx">${[["en-US","أمريكي US"],["en-GB","بريطاني UK"]].map(a=>`<button class="chip ${(st.acc||"en-US")===a[0]?"on":""}" onclick="setAcc('${a[0]}')">${a[1]}</button>`).join("")}</div>
- <div class="rowx">${[[0,"أنثى (Female)"],[1,"ذكر (Male)"]].map(g=>`<button class="chip ${(st.g||0)===g[0]?"on":""}" onclick="setG(${g[0]})">${g[1]}</button>`).join("")}</div>
  <div class="rowx">${[[0.75,"بطيء 0.75x"],[0.9,"متوسط 0.9x"],[1,"طبيعي 1.0x"]].map(sp=>`<button class="chip ${(st.spd||1)===sp[0]?"on":""}" onclick="setSpd(${sp[0]})">${sp[1]}</button>`).join("")}</div>
  ${mi("volume","اختبار الصوت النشط","testSound()",1)}
  ${mi("volume","فحص قنوات الصوت (تشخيص)","openAudioDiag()")}
- ${mi("volume","اختيار صوت المتصفح (بديل)","openVo()")}
+ ${mi("volume","اختيار صوت المرأة من المتصفح (بديل)","openVo()")}
 
  <div class="mg">المظهر</div>
  ${mi("palette","الثيمات والألوان (8 ثيمات)","openTh()")}
@@ -1818,7 +1816,7 @@ function openMenu(){
 }
 
 function setAcc(a){st.acc=a;st.voice="";save();openMenu();say("Hello! Nice to meet you. How are you today?")}
-function setG(g){st.g=g;st.voice="";save();openMenu();say("Hello! Welcome to Branglish. Let us practice English.")}
+function setG(){st.g=0;st.voice="";save();openMenu();say("Hello! Welcome to Branglish. Let us practice English.")}
 function setSpd(s){st.spd=s;save();openMenu();say("This is the selected speaking speed.",s)}
 function testSound(){tone(1);say("Hello! Welcome to Branglish. Your voice engine is working clearly.");setTimeout(()=>toast(`الصوت النشط: ${activeVoiceLabel}`),450)}
 function resetAsk(){const b=$("rst");if(b.dataset.c){try{localStorage.removeItem("brg")}catch(e){}location.reload()}else{b.dataset.c=1;b.querySelector("span").textContent="اضغط مرة أخرى لتأكيد المسح"}}
@@ -1830,13 +1828,13 @@ function openVo(){
  const d=document.createElement("div");d.id="vos";d.className="sh";d.onclick=e=>{if(e.target===d)closeVo()};
  d.innerHTML=`<div>
  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
- <h3 style="margin:0">أصوات ${(st.acc||"en-US")==="en-GB"?"بريطانية":"أمريكية"}</h3>
+ <h3 style="margin:0">أصوات نسائية ${(st.acc||"en-US")==="en-GB"?"بريطانية":"أمريكية"}</h3>
  <button class="x" onclick="closeVo()">${ic("x",18)}</button>
  </div>
- <p class=mu style="margin-bottom:10px;line-height:1.7">الوضع التلقائي يستخدم الصوت السحابي العصبي البشري مباشرة. اختر صوتاً محلياً أدناه فقط إذا أردت التبديل:</p>
+ <p class=mu style="margin-bottom:10px;line-height:1.7">الوضع التلقائي يستخدم صوت المرأة السحابي العصبي مباشرة (أمريكي / بريطاني). اختر صوتاً محلياً أدناه فقط إذا أردت التبديل:</p>
  <div style="max-height:46vh;overflow-y:auto">
- <button class="mit" onclick="pickVo(-1)"><span>تلقائي (الصوت السحابي العصبي البشري)</span>${st.voice?"":ic("check",16)}</button>
- ${VL.map((v,i)=>`<button class="mit" onclick="pickVo(${i})"><span class="en">${esc(v.name)}</span>${st.voice===v.name?ic("check",16):""}</button>`).join("")||"<p class=t2 style='line-height:1.8'>لا تتوفر أصوات محلية إضافية على جهازك؛ الوضع التلقائي العصبي يعمل بأعلى جودة.</p>"}
+ <button class="mit" onclick="pickVo(-1)"><span>تلقائي (صوت المرأة السحابي العصبي)</span>${st.voice?"":ic("check",16)}</button>
+ ${VL.map((v,i)=>`<button class="mit" onclick="pickVo(${i})"><span class="en">${esc(v.name)}</span>${st.voice===v.name?ic("check",16):""}</button>`).join("")||"<p class=t2 style='line-height:1.8'>لا تتوفر أصوات نسائية محلية إضافية على جهازك؛ الوضع التلقائي العصبي يعمل بأعلى جودة.</p>"}
  </div>
  </div>`;
  $("app").appendChild(d);
@@ -1885,9 +1883,9 @@ const CH=(t,acc,g)=>{const q=encodeURIComponent(t);return[{name:"Google TTS",lab
 const okCh=chs=>chs.filter(c=>!(BAD[c.name]>Date.now()-6e4));
 function say(t,r,cb){const txt=String(t||"").trim();if(!txt)return null;unlockAudio();stopAudio();
 const spd=(typeof r==="number"&&r>0)?r:(st.spd||1),b=curBtn(),u={};if(lastU)lastU._x=true;lastU=u;
-const g=st.g||0,acc=st.acc||"en-US";
-if(st.voice||!ext()||navigator.onLine===false||g===1||(window.Capacitor&&st.nv&&st.nv[acc+"-"+g])){speakBrowserSync(txt,spd,cb,u);return u}
-const chs=okCh(CH(txt,acc,g));if(!chs.length){speakBrowserSync(txt,spd,cb,u);return u}
+const acc=st.acc||"en-US";
+if(st.voice||!ext()||navigator.onLine===false||(window.Capacitor&&st.nv&&st.nv[acc+"-0"])){speakBrowserSync(txt,spd,cb,u);return u}
+const chs=okCh(CH(txt,acc,0));if(!chs.length){speakBrowserSync(txt,spd,cb,u);return u}
 if(b)b.classList.add("ld");
 const next=i=>{if(u._x){if(b)b.classList.remove("ld");return}
 if(i>=chs.length){if(b)b.classList.remove("ld");speakBrowserSync(txt,spd,cb,u);return}
@@ -1898,7 +1896,7 @@ if(cb){const len=txt.length,tick=()=>{if(cur!==AEL||AEL.ended||AEL.paused)return
 AEL.onended=()=>{clearTimeout(wd);cancelAnimationFrame(raf);if(b)b.classList.remove("ld");if(!u._x&&u.onend)u.onend()};
 AEL.onerror=fail;try{const p=AEL.play();p&&p.catch&&p.catch(fail)}catch(e){fail()}};
 next(0);return u}
-const _pl=pl;pl=function(){_pl();try{if(P&&ext()&&!st.voice&&(st.g||0)===0){const n=S[P.i].s[P.k+1];if(n){const c=okCh(CH(n[0],st.acc||"en-US",0))[0];if(c){const a=new Audio();a.preload="auto";a.referrerPolicy="no-referrer";a.src=c.url}}}}catch(e){}};
+const _pl=pl;pl=function(){_pl();try{if(P&&ext()&&!st.voice){const n=S[P.i].s[P.k+1];if(n){const c=okCh(CH(n[0],st.acc||"en-US",0))[0];if(c){const a=new Audio();a.preload="auto";a.referrerPolicy="no-referrer";a.src=c.url}}}}catch(e){}};
 function togExt(){st.ext=st.ext===false;save();openMenu()}
 /* --- نسخة احتياطية (نسخ/لصق، تعمل في أي بيئة) --- */
 function bkCode(){try{return btoa(unescape(encodeURIComponent(JSON.stringify(st))))}catch(e){return ""}}
@@ -2036,7 +2034,7 @@ o.done=[...new Set([...(L.done||[]),...(R.done||[])])];o.gdone=[...new Set([...(
 const m=new Map();[...(R.words||[]),...(L.words||[])].forEach(w=>{if(!w||!w.w)return;const k=w.w.toLowerCase(),e=m.get(k);if(!e||(w.due||0)>(e.due||0))m.set(k,w)});o.words=[...m.values()];
 o.log={...(R.log||{})};Object.entries(L.log||{}).forEach(([k,v])=>{o.log[k]=Math.max(o.log[k]||0,v)});
 o.examScores={...(R.examScores||{}),...(L.examScores||{})};Object.keys(o.examScores).forEach(k=>{const a=(L.examScores||{})[k],b=(R.examScores||{})[k];if(typeof a==="number"&&typeof b==="number")o.examScores[k]=Math.max(a,b)});
-o.cefr=LV[Math.max(LV.indexOf(L.cefr),LV.indexOf(R.cefr),0)];o.name=L.name||R.name||"";o.ob=L.ob||R.ob;o.mpPro=L.mpPro||R.mpPro;o.tab=L.tab||"home";return o}
+o.cefr=LV[Math.max(LV.indexOf(L.cefr),LV.indexOf(R.cefr),0)];o.name=L.name||R.name||"";o.ob=L.ob||R.ob;o.mpPro=L.mpPro||R.mpPro;o.tab=L.tab||"home";o.g=0;return o}
 async function sbPull(){const t=await sbTok();if(!t)return;const c=CF(),r=await fetch(`${c.url}/rest/v1/progress?select=state&user_id=eq.${SB.s.id}`,{headers:{apikey:c.key,Authorization:"Bearer "+t}});if(!r.ok)throw new Error("HTTP "+r.status);const rows=await r.json();
 if(rows[0]&&rows[0].state&&Object.keys(rows[0].state).length){const m=mergeSt({...st},rows[0].state);Object.keys(st).forEach(k=>delete st[k]);Object.assign(st,m);save();try{applyTh()}catch(e){}render();head()}
 await sbPush()}
@@ -2137,7 +2135,7 @@ function inst(){if(DEF){DEF.prompt();DEF=null}else toast("من قائمة Chrome
 try{if("serviceWorker"in navigator&&/^https?:/.test(location.protocol))navigator.serviceWorker.register("sw.js").catch(()=>{})}catch(e){}
 /* --- ربط الواجهة --- */
 const _h3=home;home=function(){_h3();const card=(t,s,f)=>`<button class="card row" style="width:100%;color:inherit;font:inherit;text-align:right" onclick="${f}"><div><h3>${t}</h3><p class=t2>${s}</p></div>${ic("chev",18)}</button>`;
-$("v").insertAdjacentHTML("beforeend",card("مختبر الصوتيات","12 رمزاً صوتياً و6 قواعد نطق مع أمثلة","phOpen()")+card(SB.s?"حسابي (مسجّل)":"احفظ تقدمك بالبريد الإلكتروني",SB.s?esc(SB.s.em||""):"أنشئ حساباً لمزامنة تقدمك بين أجهزتك","acOpen()"))};
+$("v").insertAdjacentHTML("beforeend",card(SB.s?"حسابي (مسجّل)":"احفظ تقدمك بالبريد الإلكتروني",SB.s?esc(SB.s.em||""):"أنشئ حساباً لمزامنة تقدمك بين أجهزتك","acOpen()"))};
 const _om3=openMenu;openMenu=function(){_om3();const a=$("mn").querySelector("aside");if(a)a.insertAdjacentHTML("beforeend",`<div class="mg">الحساب والتطبيق</div>${mi("user",SB.s?"حسابي ومزامنة التقدم":"تسجيل الدخول / إنشاء حساب","acOpen()")}${mi("volume","مختبر الصوتيات","phOpen()")}${mi("plus","تثبيت التطبيق على الهاتف","inst()")}`)};
 /* ===== الإعدادات الموحّدة + الحساب (الطبقة الرابعة) ===== */
 Object.assign(IC,{
@@ -2234,9 +2232,9 @@ return sec("acct","cloud","الحساب والمزامنة",SB.s?"تقدمك م�
 const chipsF=(arr,cur,fn)=>`<div class="rowx">${arr.map(a=>`<button class="chip ${cur===a[0]?"on":""}" onclick="${fn}(${typeof a[0]==="string"?"'"+a[0]+"'":a[0]})">${a[1]}</button>`).join("")}</div>`;
 function stBody(){
 const prof=sec("prof","user","ملفي وهدفي","",`<label class=fl style="margin-top:0">الاسم</label><div class="nrow"><input id="stn" placeholder="اسمك" value="${esc(st.name||"")}"><button class="btn" onclick="stName()">حفظ</button></div><label class=fl>الهدف اليومي</label>${chipsF([[3,"هدف 3"],[5,"هدف 5"],[10,"هدف 10"],[20,"هدف 20"]],st.goal,"stGoal")}`);
-const snd=sec("snd","volume","الصوت والنطق","المحرك الحالي: "+esc(activeEngine),`<label class=fl style="margin-top:0">اللكنة</label>${chipsF([["en-US","أمريكي US"],["en-GB","بريطاني UK"]],st.acc||"en-US","setAcc")}<label class=fl>نوع الصوت</label>${chipsF([[0,"امرأة (Female)"],[1,"رجل (Male)"]],st.g||0,"setG")}<label class=fl>سرعة النطق</label>${chipsF([[0.75,"بطيء 0.75x"],[0.9,"متوسط 0.9x"],[1,"طبيعي 1.0x"]],st.spd||1,"setSpd")}
+const snd=sec("snd","volume","الصوت والنطق","صوت المرأة فقط • المحرك الحالي: "+esc(activeEngine),`<label class=fl style="margin-top:0">صوت المرأة (اللكنة)</label>${chipsF([["en-US","أمريكي US"],["en-GB","بريطاني UK"]],st.acc||"en-US","setAcc")}<label class=fl>سرعة النطق</label>${chipsF([[0.75,"بطيء 0.75x"],[0.9,"متوسط 0.9x"],[1,"طبيعي 1.0x"]],st.spd||1,"setSpd")}
 <button class="mit" style="margin-top:6px" onclick="togExt()">${ic("cloud",20)}<span>الصوت العصبي عبر الإنترنت</span><i class="chip ${st.ext===false?"":"on"}" style="font-style:normal;pointer-events:none">${st.ext===false?"متوقف":"مفعّل"}</i></button><p class=mu style="padding:0 6px 8px;line-height:1.7">عند التفعيل تُرسل الجملة المنطوقة إلى خدمات صوت عامة. أوقفه للاكتفاء بصوت المتصفح.</p>
-${mi("volume","اختبار الصوت","testSound()",1)}${mi("volume","فحص الصوت","openAudioDiag()",1)}${window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform()?mi("volume","اختيار صوت من الهاتف (رجل / امرأة)","openNV()",1):mi("volume","اختيار صوت المتصفح (بديل)","openVo()",1)}`);
+${mi("volume","اختبار الصوت","testSound()",1)}${mi("volume","فحص الصوت","openAudioDiag()",1)}${window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform()?mi("volume","اختيار صوت المرأة من الهاتف","openNV()",1):mi("volume","اختيار صوت المرأة من المتصفح (بديل)","openVo()",1)}`);
 const thm=sec("thm","palette","المظهر والألوان","8 ثيمات",`<div class="sg">${TH.map(t=>`<button class="sw ${(st.theme||"auto")===t[0]?"on":""}" onclick="setThS('${t[0]}')"><i data-t="${t[0]}" style="background:linear-gradient(135deg,${t[2]},${t[3]})"></i>${t[1]}</button>`).join("")}</div>`);
 const dat=sec("dat","shield","البيانات","النسخ الاحتياطي ومسح التقدم",`${mi("download","نسخة احتياطية لتقدمي (تصدير / استيراد)","bkOpen()",1)}<button class="mit dg" id="rst" onclick="resetAsk()">${ic("trash",20)}<span>مسح كل التقدم من هذا الجهاز</span>${ic("chev",16)}</button>`);
 const app=sec("app","info","التطبيق","",`${mi("download","تثبيت التطبيق على الهاتف","inst()",1)}${mi("info","عن Branglish","aboutToast()",1)}<p class=mu style="text-align:center;margin-top:6px">Branglish • الإصدار 1.2</p>`);
@@ -2252,7 +2250,7 @@ function stName(){st.name=($("stn").value||"").trim();save();try{head()}catch(e)
 function stGoal(n){st.goal=n;save();stOpen()}
 function setThS(id){st.theme=id;save();applyTh();stOpen()}
 function setAcc(a){st.acc=a;st.voice="";save();stOpen();say("Hello! Nice to meet you. How are you today?")}
-function setG(g){st.g=g;st.voice="";save();stOpen();say("Hello! Welcome to Branglish. Let us practice English.")}
+function setG(){st.g=0;st.voice="";save();stOpen();say("Hello! Welcome to Branglish. Let us practice English.")}
 function setSpd(s){st.spd=s;save();stOpen();say("This is the selected speaking speed.",s)}
 function togExt(){st.ext=st.ext===false;save();stOpen()}
 const _oth=openTh;openTh=function(){_oth();document.querySelectorAll("#ths .sw i").forEach((e,i)=>e.style.setProperty("--sw-pat",SW_PATS[TH[i][0]]))};
@@ -2293,17 +2291,17 @@ const ok=m=>{if(e){e.textContent=m;e.style.color="#10B981"}},bad=m=>{if(e){e.tex
 if(i===0){unlockAudio();stopAudio();const c=CH(txt,st.acc||"en-US",0)[0];let done=false;const fin=(f,m)=>{if(!done){done=true;clearTimeout(wd);f(m)}},wd=setTimeout(()=>fin(bad,"✗ لا يستجيب — تحقق من الإنترنت"),4000);
 AEL.src=c.url;AEL.playbackRate=1;AEL.onplaying=()=>fin(ok,"✓ يعمل بنجاح");AEL.onended=null;AEL.onerror=()=>fin(bad,"✗ محجوب أو غير متاح");try{const p=AEL.play();p&&p.catch&&p.catch(()=>fin(bad,"✗ فشل التشغيل"))}catch(x){fin(bad,"✗ فشل التشغيل")}}
 else{stopAudio();speakBrowserSync(txt,st.spd||1,null,{})?ok("✓ يعمل (صوت الهاتف)"):bad("✗ لا يوجد صوت في الهاتف: ثبّت Google Speech Services")}};
-/* صوت الرجل/المرأة داخل APK: اختيار صوت من أصوات الهاتف */
+/* صوت المرأة داخل APK: اختيار صوت أنثوي من أصوات الهاتف */
 const MALE_RE=/\bmale\b|-x-(iom|iol|tpd|rjs|gbb|gbd)\b|\b(david|mark|george|guy|daniel|alex|fred|ryan|brian|matthew|james|thomas|oliver|arthur|aaron|eric|christopher|steffan|nathan|william|michael|robert|john|paul|richard|charles|joseph|edward|sam|leo|liam|noah|ethan|lucas)\b/i,FEM_RE=/\bfemale\b|-x-(sfg|tpf|tpc|iog|iob|gba|gbc|gbg)\b|\b(zira|samantha|victoria|aria|jenny|sonia|amy|libby|ava|emma|salli|joanna|natasha|zoe|karen|moira|tessa|allison|susan|helen|sarah|emily|anna|lisa|maria|claire|olivia|sophia|chloe|grace|ella|lily)\b/i;
 let NVL=null;
 async function nvLoad(){if(NVL)return NVL;try{const r=await Capacitor.nativePromise("TextToSpeech","getSupportedVoices",{});NVL=(r.voices||[]).map((v,i)=>({i,name:v.name||v.voiceURI||"voice "+i,lang:String(v.lang||"").replace("_","-")}))}catch(e){NVL=[]}return NVL}
 const nvEn=L=>{const a=(st.acc||"en-US").toLowerCase(),en=L.filter(v=>v.lang.toLowerCase().startsWith("en")),ex=en.filter(v=>v.lang.toLowerCase()===a);return ex.length?ex:en};
-function nvPick(L){const g=st.g||0,c=nvEn(L);if(!c.length)return -1;const sv=st.nv&&st.nv[(st.acc||"en-US")+"-"+g];if(sv){const m=c.find(v=>v.name===sv);if(m)return m.i}
-const ok=g===1?(v=>MALE_RE.test(v.name)):(v=>FEM_RE.test(v.name)),no=g===1?(v=>FEM_RE.test(v.name)):(v=>MALE_RE.test(v.name));return(c.find(ok)||c.find(x=>!no(x))||c[0]).i}
-async function nvSpeak(t,spd){const L=await nvLoad(),i=nvPick(L),g=st.g||0,v=L.find(x=>x.i===i),isMaleName=!!(v&&MALE_RE.test(v.name)),o={text:t,lang:(v&&v.lang)||st.acc||"en-US",rate:spd,pitch:(g===1&&!isMaleName)?0.85:1,volume:1,queueStrategy:0};if(i>=0){o.voice=i;activeVoiceLabel=v?v.name:(st.acc||"en-US")}return Capacitor.nativePromise("TextToSpeech","speak",o)}
-async function openNV(){closeMenu();const o=$("nvs");if(o)o.remove();const L=nvEn(await nvLoad()),cur=nvPick(NVL),d=document.createElement("div");d.id="nvs";d.className="sh";d.onclick=e=>{if(e.target===d)d.remove()};
-d.innerHTML=`<div><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px"><h3 style="margin:0">أصوات الهاتف الإنجليزية</h3><button class="x" aria-label="إغلاق" onclick="$('nvs').remove()">${ic("x",18)}</button></div><p class=t2 style="margin-bottom:10px;line-height:1.7">اضغط صوتاً لتسمعه وتحفظه ${(st.g||0)===1?"كصوت للرجل":"كصوت للمرأة"}. لإضافة أصوات: إعدادات الهاتف ← Text-to-speech ← Google ← تثبيت بيانات الصوت.</p>${L.length?L.map(v=>`<button class="mit" onclick="nvSet('${esc(v.name)}')">${ic("volume",18)}<span class="en" style="direction:ltr;text-align:left">${esc(v.name)} <small>${esc(v.lang)}${MALE_RE.test(v.name)?" • ♂":FEM_RE.test(v.name)?" • ♀":""}</small></span>${v.i===cur?ic("check",18):""}</button>`).join(""):'<p class=mu style="line-height:1.8">لم يُعثر على أصوات إنجليزية. ثبّت بيانات الصوت الإنجليزي من إعدادات Google Text-to-speech.</p>'}</div>`;$("app").appendChild(d)}
-function nvSet(n){st.nv=st.nv||{};st.nv[(st.acc||"en-US")+"-"+(st.g||0)]=n;save();const d=$("nvs");if(d)d.remove();say("Hello! This is my voice.")}
+function nvPick(L){const c=nvEn(L);if(!c.length)return -1;const sv=st.nv&&st.nv[(st.acc||"en-US")+"-0"];if(sv&&!MALE_RE.test(sv)){const m=c.find(v=>v.name===sv);if(m)return m.i}
+return(c.find(v=>FEM_RE.test(v.name))||c.find(x=>!MALE_RE.test(x.name))||c[0]).i}
+async function nvSpeak(t,spd){const L=await nvLoad(),i=nvPick(L),v=L.find(x=>x.i===i),o={text:t,lang:(v&&v.lang)||st.acc||"en-US",rate:spd,pitch:1,volume:1,queueStrategy:0};if(i>=0){o.voice=i;activeVoiceLabel=v?v.name:(st.acc||"en-US")}return Capacitor.nativePromise("TextToSpeech","speak",o)}
+async function openNV(){closeMenu();const o=$("nvs");if(o)o.remove();let L=nvEn(await nvLoad());const fem=L.filter(v=>!MALE_RE.test(v.name));if(fem.length)L=fem;const cur=nvPick(NVL),d=document.createElement("div");d.id="nvs";d.className="sh";d.onclick=e=>{if(e.target===d)d.remove()};
+d.innerHTML=`<div><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px"><h3 style="margin:0">أصوات الهاتف النسائية (الإنجليزية)</h3><button class="x" aria-label="إغلاق" onclick="$('nvs').remove()">${ic("x",18)}</button></div><p class=t2 style="margin-bottom:10px;line-height:1.7">اضغط صوتاً لتسمعه وتحفظه كصوت للمرأة. لإضافة أصوات: إعدادات الهاتف ← Text-to-speech ← Google ← تثبيت بيانات الصوت.</p>${L.length?L.map(v=>`<button class="mit" onclick="nvSet('${esc(v.name)}')">${ic("volume",18)}<span class="en" style="direction:ltr;text-align:left">${esc(v.name)} <small>${esc(v.lang)}${FEM_RE.test(v.name)?" • ♀":""}</small></span>${v.i===cur?ic("check",18):""}</button>`).join(""):'<p class=mu style="line-height:1.8">لم يُعثر على أصوات إنجليزية. ثبّت بيانات الصوت الإنجليزي من إعدادات Google Text-to-speech.</p>'}</div>`;$("app").appendChild(d)}
+function nvSet(n){st.nv=st.nv||{};st.nv[(st.acc||"en-US")+"-0"]=n;save();const d=$("nvs");if(d)d.remove();say("Hello! This is my voice.")}
 go(st.tab||"home");if(SB.s&&sbOn())sbPull().catch(()=>{});
 acOAuthBack();
 </script>
@@ -2360,22 +2358,23 @@ acOAuthBack();
     const base=voices.filter(v=>!/espeak|compact|mbrola|festival/i.test(v.name));
     const re=(st.acc||"en-US")==="en-GB"?/^en[-_]GB/i:/^en[-_]US/i;
     const ex=base.filter(v=>re.test(v.lang));
-    return ex.length?ex:base.filter(v=>/^en\b/i.test(v.lang));
+    const pool=ex.length?ex:base.filter(v=>/^en\b/i.test(v.lang));
+    const fem=pool.filter(v=>!MALE_RE.test(v.name));
+    return fem.length?fem:pool;
   }
   function bestVoice(){
     const L=accVoices(); if(!L.length)return null;
-    if(st.voice){const m=voices.find(v=>v.name===st.voice)||L.find(v=>v.name===st.voice);if(m)return m;}
-    const isMale=(st.g||0)===1;
-    const match=v=>isMale?MALE_RE.test(v.name):FEM_RE.test(v.name);
-    const notOpp=v=>isMale?!FEM_RE.test(v.name):!MALE_RE.test(v.name);
-    return L.find(v=>HQ_RE.test(v.name)&&match(v))||L.find(v=>/google/i.test(v.name)&&match(v))||L.find(match)||L.find(v=>HQ_RE.test(v.name)&&notOpp(v))||L.find(notOpp)||L[0];
+    if(st.voice&&!MALE_RE.test(st.voice)){const m=voices.find(v=>v.name===st.voice)||L.find(v=>v.name===st.voice);if(m)return m;}
+    const match=v=>FEM_RE.test(v.name);
+    const notMale=v=>!MALE_RE.test(v.name);
+    return L.find(v=>HQ_RE.test(v.name)&&match(v))||L.find(v=>/google/i.test(v.name)&&match(v))||L.find(match)||L.find(v=>HQ_RE.test(v.name)&&notMale(v))||L.find(notMale)||L[0];
   }
   function speakBrowser(text,spd,cb,mySid,u){
     const s=ss();
     if(!s||typeof SpeechSynthesisUtterance==="undefined"){if(typeof toast==="function")toast("تعذّر تشغيل الصوت — افتح الملف في Google Chrome");return false;}
     const ut=new SpeechSynthesisUtterance(text); const v=bestVoice();
     ut.lang=(v&&v.lang)||st.acc||"en-US"; ut.rate=spd;
-    ut.pitch=((st.g||0)===1&&!(v&&MALE_RE.test(v.name)))?0.85:1;
+    ut.pitch=1;
     if(v){ut.voice=v;window.activeEngine="صوت المتصفح الطبيعي ✓";window.activeVoiceLabel=v.name;}
     else{window.activeEngine="صوت النظام";window.activeVoiceLabel=ut.lang;}
     if(cb)ut.onboundary=cb;
@@ -2390,11 +2389,10 @@ acOAuthBack();
   }
   const nvEn=L=>{const a=(st.acc||"en-US").toLowerCase(),en=L.filter(v=>v.lang.toLowerCase().startsWith("en")),ex=en.filter(v=>v.lang.toLowerCase()===a);return ex.length?ex:en;};
   function nvPick(L){
-    const g=st.g||0,c=nvEn(L);if(!c.length)return -1;
-    const sv=st.nv&&st.nv[(st.acc||"en-US")+"-"+g];
-    if(sv){const m=c.find(v=>v.name===sv);if(m)return m.i;}
-    const ok=v=>g===1?MALE_RE.test(v.name):FEM_RE.test(v.name),no=v=>g===1?FEM_RE.test(v.name):MALE_RE.test(v.name);
-    return(c.find(ok)||c.find(v=>!no(v))||c[0]).i;
+    const c=nvEn(L);if(!c.length)return -1;
+    const sv=st.nv&&st.nv[(st.acc||"en-US")+"-0"];
+    if(sv&&!MALE_RE.test(sv)){const m=c.find(v=>v.name===sv);if(m)return m.i;}
+    return(c.find(v=>FEM_RE.test(v.name))||c.find(v=>!MALE_RE.test(v.name))||c[0]).i;
   }
   function speakLocal(text,spd,cb,mySid,u){
     if(isNative()){
@@ -2402,7 +2400,7 @@ acOAuthBack();
         try{
           const L=await nvLoad(),idx=nvPick(L),v=L.find(x=>x.i===idx);
           if(mySid!==sid||u._x)return;
-          const o={text,lang:(v&&v.lang)||st.acc||"en-US",rate:spd,pitch:((st.g||0)===1&&!(v&&MALE_RE.test(v.name)))?0.85:1,volume:1,queueStrategy:0};
+          const o={text,lang:(v&&v.lang)||st.acc||"en-US",rate:spd,pitch:1,volume:1,queueStrategy:0};
           if(idx>=0){o.voice=idx;window.activeVoiceLabel=v.name;}
           window.activeEngine="صوت أندرويد الأصلي ✓";
           await window.Capacitor.nativePromise("TextToSpeech","speak",o);
@@ -2417,8 +2415,8 @@ acOAuthBack();
   function play(text,r,cb,btn){
     const clean=String(text||"").trim(); if(!clean)return null;
     unlock(); stop();
-    const mySid=sid,spd=(typeof r==="number"&&r>0)?r:(st.spd||1),u={_x:false,onend:null},acc=st.acc||"en-US",g=st.g||0;
-    const useLocal=!!st.voice||st.ext===false||navigator.onLine===false||g===1||(isNative()&&st.nv&&st.nv[acc+"-"+g])||(bad["google"]>Date.now()-6e4);
+    const mySid=sid,spd=(typeof r==="number"&&r>0)?r:(st.spd||1),u={_x:false,onend:null},acc=st.acc||"en-US";
+    const useLocal=!!st.voice||st.ext===false||navigator.onLine===false||(isNative()&&st.nv&&st.nv[acc+"-0"])||(bad["google"]>Date.now()-6e4);
     if(useLocal){speakLocal(clean,spd,cb,mySid,u);return u;}
     const chunks=chunkText(clean,175); let offset=0;
     if(btn){activeBtn=btn;btn.classList.add("ld");}
@@ -2555,9 +2553,21 @@ input,textarea{max-width:100%;font-size:16px}
 (function(){
 "use strict";
 var GEN=0,ACTIVE=false,TONE_OSC=null,BAD={};
-var VOICE_NAME={"en-US":["Joanna","Matthew"],"en-GB":["Amy","Brian"]};
+var VOICE_NAME={"en-US":["Joanna"],"en-GB":["Amy"]};
 var MALE_RE=/\bmale\b|-x-(iom|iol|tpd|rjs|gbb|gbd)\b|\b(david|mark|george|guy|ryan|andrew|daniel|matthew|brian|alex|fred|james|thomas|oliver|arthur|aaron|eric|christopher|steffan|nathan|william|michael|robert|john|paul|richard|charles|joseph|edward|sam|leo|liam|noah|ethan|lucas)\b/i;
 var FEM_RE=/\bfemale\b|-x-(sfg|tpf|tpc|iog|iob|gba|gbc|gbg)\b|\b(aria|jenny|sonia|salli|amy|libby|samantha|victoria|zira|ava|emma|joanna|natasha|zoe|karen|moira|tessa|allison|susan|helen|sarah|emily|anna|lisa|maria|claire|olivia|sophia|chloe|grace|ella|lily)\b/i;
+(function sanitizeVoicePrefs(){
+  if(typeof st!=="object"||!st)return;
+  var dirty=false;
+  if(st.g!==0){st.g=0;dirty=true}
+  if(st.voice&&MALE_RE.test(st.voice)){st.voice="";dirty=true}
+  if(st.nv&&typeof st.nv==="object"){
+    Object.keys(st.nv).forEach(function(k){
+      if(/-1$/.test(k)||MALE_RE.test(String(st.nv[k]||""))){delete st.nv[k];dirty=true}
+    });
+  }
+  if(dirty&&typeof save==="function")save();
+})();
 function isNative(){var C=window.Capacitor;return !!(C&&C.nativePromise&&C.isNativePlatform&&C.isNativePlatform())}
 function nativePromise(plugin,method,opts){return window.Capacitor.nativePromise(plugin,method,opts||{})}
 function withTimeout(p,ms){return Promise.race([p,new Promise(function(_,rej){setTimeout(function(){rej(new Error("timeout"))},ms)})])}
@@ -2671,12 +2681,10 @@ function nvLoad(){
 }
 function nvEn(L){var a=(st.acc||"en-US").toLowerCase(),en=L.filter(function(v){return v.lang.toLowerCase().indexOf("en")===0}),ex=en.filter(function(v){return v.lang.toLowerCase()===a});return ex.length?ex:en}
 function nvPick(L){
-  var g=st.g||0,c=nvEn(L);if(!c.length)return -1;
-  var sv=st.nv&&st.nv[(st.acc||"en-US")+"-"+g];
-  if(sv){var m=c.find(function(v){return v.name===sv});if(m)return m.i}
-  var ok=function(v){return g===1?MALE_RE.test(v.name):FEM_RE.test(v.name)};
-  var no=function(v){return g===1?FEM_RE.test(v.name):MALE_RE.test(v.name)};
-  var f=c.find(ok)||c.find(function(v){return !no(v)})||c[0];
+  var c=nvEn(L);if(!c.length)return -1;
+  var sv=st.nv&&st.nv[(st.acc||"en-US")+"-0"];
+  if(sv&&!MALE_RE.test(sv)){var m=c.find(function(v){return v.name===sv});if(m)return m.i}
+  var f=c.find(function(v){return FEM_RE.test(v.name)})||c.find(function(v){return !MALE_RE.test(v.name)})||c[0];
   return f?f.i:-1;
 }
 function estimateHighlight(chunk,spd,gen,cb,totalLen){
@@ -2697,11 +2705,10 @@ async function playNative(chunk,spd,gen,cb,totalLen){
     var L=await nvLoad(),idx=nvPick(L),v=null;
     for(var i=0;i<L.length;i++)if(L[i].i===idx)v=L[i];
     if(gen!==GEN)return false;
-    var male=(st.g||0)===1,isMaleName=!!(v&&MALE_RE.test(v.name));
-    var o={text:chunk.t,lang:(v&&v.lang)||st.acc||"en-US",rate:spd,pitch:(male&&!isMaleName)?0.8:1,volume:1,queueStrategy:0};
+    var o={text:chunk.t,lang:(v&&v.lang)||st.acc||"en-US",rate:spd,pitch:1,volume:1,queueStrategy:0};
     if(idx>=0)o.voice=idx;
     activeEngine="صوت الهاتف الأصلي ✓";
-    activeVoiceLabel=(v?v.name:(st.acc||"en-US"))+(male?" (ذكر)":" (أنثى)");
+    activeVoiceLabel=(v?v.name:(st.acc||"en-US"))+" (أنثى)";
     var stopHl=estimateHighlight(chunk,spd,gen,cb,totalLen);
     try{
       await withTimeout(nativePromise("TextToSpeech","speak",o),70000);
@@ -2709,19 +2716,21 @@ async function playNative(chunk,spd,gen,cb,totalLen){
     return gen===GEN;
   }catch(e){return false}
 }
-/* --- WebView/browser speechSynthesis, gender-aware --- */
+/* --- WebView/browser speechSynthesis, female-only --- */
 function pickDeviceVoice(){
   refreshVoices();
-  var acc=st.acc||"en-US",male=(st.g||0)===1;
+  var acc=st.acc||"en-US";
   var langRe=acc==="en-GB"?/^en[-_]GB/i:/^en[-_]US/i;
   var pool=VOICES_CACHE.filter(function(v){return langRe.test(v.lang)});
   if(!pool.length)pool=VOICES_CACHE.filter(function(v){return /^en/i.test(v.lang)});
-  if(st.voice){var m=pool.find(function(v){return v.name===st.voice})||VOICES_CACHE.find(function(v){return v.name===st.voice});if(m)return{v:m,pitch:1}}
-  var isF=function(v){return FEM_RE.test(v.name)},isM=function(v){return !isF(v)&&MALE_RE.test(v.name)};
-  var v=male?pool.find(isM):pool.find(isF);
-  if(v)return{v:v,pitch:1};
-  v=pool.find(function(x){return /natural|neural|online|premium|enhanced/i.test(x.name)})||pool[0]||null;
-  return{v:v,pitch:male?0.78:1};
+  if(st.voice&&!MALE_RE.test(st.voice)){var m=pool.find(function(v){return v.name===st.voice})||VOICES_CACHE.find(function(v){return v.name===st.voice});if(m)return{v:m,pitch:1}}
+  var hq=function(v){return /natural|neural|online|premium|enhanced/i.test(v.name)};
+  var v=pool.find(function(x){return FEM_RE.test(x.name)&&hq(x)})
+    ||pool.find(function(x){return FEM_RE.test(x.name)})
+    ||pool.find(function(x){return !MALE_RE.test(x.name)&&hq(x)})
+    ||pool.find(function(x){return !MALE_RE.test(x.name)})
+    ||pool[0]||null;
+  return{v:v,pitch:1};
 }
 function playDevice(chunk,spd,gen,cb,totalLen){
   return new Promise(function(resolve){
@@ -2734,7 +2743,7 @@ function playDevice(chunk,spd,gen,cb,totalLen){
     var x=new SpeechSynthesisUtterance(chunk.t);
     x.lang=(pick.v&&pick.v.lang)||st.acc||"en-US";x.rate=spd;x.pitch=pick.pitch;
     if(pick.v)x.voice=pick.v;
-    activeEngine="صوت الجهاز ✓";activeVoiceLabel=(pick.v?pick.v.name:(st.acc||"en-US"))+((st.g||0)===1?" (ذكر)":" (أنثى)");
+    activeEngine="صوت الجهاز ✓";activeVoiceLabel=(pick.v?pick.v.name:(st.acc||"en-US"))+" (أنثى)";
     var settled=false,stopHl=estimateHighlight(chunk,spd,gen,cb,totalLen);
     function done(ok){if(settled)return;settled=true;clearTimeout(maxT);stopHl();resolve(ok&&gen===GEN)}
     var maxT=setTimeout(function(){try{ss.cancel()}catch(e){}done(false)},65000);
@@ -2745,11 +2754,10 @@ function playDevice(chunk,spd,gen,cb,totalLen){
   });
 }
 async function playChunk(chunk,spd,gen,cb,totalLen){
-  var acc=st.acc||"en-US",g=st.g||0,online=navigator.onLine!==false;
-  /* 1) Cloud gender voice (guaranteed male/female) when external services allowed.
-        Dead Polly and unreliable Youdao removed; Google is female-only. */
+  var acc=st.acc||"en-US",online=navigator.onLine!==false;
+  /* 1) Cloud female voice (Joanna for en-US, Amy for en-GB) when external services allowed. */
   if(!st.voice&&ext()&&online&&!(BAD.ttsmp3>Date.now()-6e4)){
-    var voice=(VOICE_NAME[acc]||VOICE_NAME["en-US"])[g];
+    var voice=(VOICE_NAME[acc]||VOICE_NAME["en-US"])[0];
     try{
       var r=await ttsmp3Url(chunk.t,voice);
       if(gen!==GEN)return false;
@@ -2765,19 +2773,19 @@ async function playChunk(chunk,spd,gen,cb,totalLen){
       BAD.ttsmp3=Date.now();hardStopAEL();
     }catch(e){if(gen!==GEN)return false;BAD.ttsmp3=Date.now();hardStopAEL()}
   }
-  /* 2) Native Android TTS plugin (bundled in this APK) */
+  /* 2) Native Android TTS plugin (bundled in this APK, female voice) */
   if(gen!==GEN)return false;
   if(await playNative(chunk,spd,gen,cb,totalLen))return true;
   if(gen!==GEN)return false;
-  /* 3) Female-only Google fallback (never used for male) */
-  if(g!==1&&ext()&&online&&!(BAD.google>Date.now()-6e4)){
+  /* 3) Female-only Google fallback */
+  if(ext()&&online&&!(BAD.google>Date.now()-6e4)){
     var gurl="https://translate.googleapis.com/translate_tts?ie=UTF-8&client=gtx&tl="+encodeURIComponent(acc)+"&q="+encodeURIComponent(chunk.t);
     var gok=await playUrl(gurl,spd,gen,chunk,cb,totalLen);
     if(gen!==GEN)return false;
     if(gok){activeEngine="Google TTS ✓";activeVoiceLabel="Google ("+acc+")";return true}
     BAD.google=Date.now();hardStopAEL();
   }
-  /* 4) Browser/WebView voice, gender-pitched */
+  /* 4) Browser/WebView female voice */
   if(gen!==GEN)return false;
   return playDevice(chunk,spd,gen,cb,totalLen);
 }
@@ -2820,20 +2828,22 @@ window.testSound=function(){
 window.openNV=async function(){
   closeMenu();
   var old=$("nvs");if(old)old.remove();
-  var L=nvEn(await nvLoad()),cur=nvPick(NVL||[]),d=document.createElement("div");
+  var L=nvEn(await nvLoad()),fem=L.filter(function(v){return !MALE_RE.test(v.name)});
+  if(fem.length)L=fem;
+  var cur=nvPick(NVL||[]),d=document.createElement("div");
   d.id="nvs";d.className="sh";d.onclick=function(e){if(e.target===d)d.remove()};
   var rows=L.length?L.map(function(v){
-    var tag=MALE_RE.test(v.name)?" • ♂":FEM_RE.test(v.name)?" • ♀":"";
+    var tag=FEM_RE.test(v.name)?" • ♀":"";
     return "<button class=\"mit\" data-nv=\""+v.i+"\">"+ic("volume",18)+"<span class=\"en\" style=\"direction:ltr;text-align:left\">"+esc(v.name)+" <small>"+esc(v.lang)+tag+"</small></span>"+(v.i===cur?ic("check",18):"")+"</button>";
   }).join(""):"<p class=mu style=\"line-height:1.8\">لم يُعثر على أصوات إنجليزية في الهاتف. ثبّت بيانات الصوت الإنجليزي من إعدادات Google Text-to-speech، أو استعمل الصوت العصبي عبر الإنترنت.</p>";
-  d.innerHTML="<div><div style=\"display:flex;justify-content:space-between;align-items:center;margin-bottom:10px\"><h3 style=\"margin:0\">أصوات الهاتف الإنجليزية</h3><button class=\"x\" aria-label=\"إغلاق\" onclick=\"$(\'nvs\').remove()\">"+ic("x",18)+"</button></div>"
-    +"<p class=t2 style=\"margin-bottom:10px;line-height:1.7\">اضغط صوتاً لتسمعه وتحفظه "+((st.g||0)===1?"كصوت للرجل":"كصوت للمرأة")+". لإضافة أصوات: إعدادات الهاتف ← Text-to-speech ← Google ← تثبيت بيانات الصوت.</p>"+rows+"</div>";
+  d.innerHTML="<div><div style=\"display:flex;justify-content:space-between;align-items:center;margin-bottom:10px\"><h3 style=\"margin:0\">أصوات الهاتف النسائية (الإنجليزية)</h3><button class=\"x\" aria-label=\"إغلاق\" onclick=\"$(\'nvs\').remove()\">"+ic("x",18)+"</button></div>"
+    +"<p class=t2 style=\"margin-bottom:10px;line-height:1.7\">اضغط صوتاً لتسمعه وتحفظه كصوت للمرأة. لإضافة أصوات: إعدادات الهاتف ← Text-to-speech ← Google ← تثبيت بيانات الصوت.</p>"+rows+"</div>";
   $("app").appendChild(d);
   d.querySelectorAll("[data-nv]").forEach(function(btn){
     btn.addEventListener("click",function(){
       var idx=+btn.getAttribute("data-nv"),v=(NVL||[]).find(function(x){return x.i===idx});
       if(!v)return;
-      st.nv=st.nv||{};st.nv[(st.acc||"en-US")+"-"+(st.g||0)]=v.name;save();
+      st.nv=st.nv||{};st.nv[(st.acc||"en-US")+"-0"]=v.name;save();
       d.remove();
       /* speak with the chosen native voice right away */
       var gen=++GEN;ACTIVE=true;
@@ -2841,29 +2851,29 @@ window.openNV=async function(){
     });
   });
 };
-/* --- diagnostics: tests the REAL engines and the selected voice --- */
+/* --- diagnostics: tests the REAL engines and the selected female voice --- */
 window.openAudioDiag=function(){
   closeMenu();
+  var old=$("adiag");if(old)old.remove();
   var d=document.createElement("div");d.id="adiag";d.className="sh";d.onclick=function(e){if(e.target===d)d.remove()};
-  var voice=(VOICE_NAME[st.acc||"en-US"]||VOICE_NAME["en-US"])[st.g||0];
-  var gender=(st.g||0)===1?"ذكر":"أنثى";
+  var voice=(VOICE_NAME[st.acc||"en-US"]||VOICE_NAME["en-US"])[0];
   d.innerHTML="<div>"
     +"<div style=\"display:flex;justify-content:space-between;align-items:center;margin-bottom:10px\">"
     +"<h3 style=\"margin:0\">فحص قنوات الصوت</h3>"
     +"<button class=\"x\" aria-label=\"إغلاق\" onclick=\"$(\'adiag\').remove()\">"+ic("x",18)+"</button></div>"
-    +"<p class=t2 style=\"margin-bottom:12px;line-height:1.7\">الصوت المختار حالياً: <b class=en>"+voice+"</b> ("+gender+"، "+(st.acc||"en-US")+"). الفحص يستعمل نفس محركات التشغيل الحقيقية.</p>"
+    +"<p class=t2 style=\"margin-bottom:12px;line-height:1.7\">الصوت المختار حالياً: <b class=en>"+voice+"</b> (أنثى، "+(st.acc||"en-US")+"). الفحص يستعمل نفس محركات التشغيل الحقيقية.</p>"
     +"<div>"
     +"<div class=\"card row\" style=\"cursor:default\"><div><b>1. الصوت العصبي عبر الإنترنت ("+voice+")</b><div class=\"mu\" id=\"st-ch0\">جاهز للاختبار</div></div><button class=\"pill-mini\" onclick=\"testSingleCh(0)\">فحص</button></div>"
-    +"<div class=\"card row\" style=\"cursor:default\"><div><b>2. صوت الهاتف الأصلي ("+gender+")</b><div class=\"mu\" id=\"st-ch1\">جاهز للاختبار</div></div><button class=\"pill-mini\" onclick=\"testSingleCh(1)\">فحص</button></div>"
-    +"<div class=\"card row\" style=\"cursor:default\"><div><b>3. Google TTS (أنثى فقط)</b><div class=\"mu\" id=\"st-ch2\">جاهز للاختبار</div></div><button class=\"pill-mini\" onclick=\"testSingleCh(2)\">فحص</button></div>"
-    +"<div class=\"card row\" style=\"cursor:default\"><div><b>4. صوت المتصفح/الجهاز</b><div class=\"mu\" id=\"st-ch3\">"+VOICES_CACHE.length+" صوت متوفر</div></div><button class=\"pill-mini\" onclick=\"testSingleCh(3)\">فحص</button></div>"
+    +"<div class=\"card row\" style=\"cursor:default\"><div><b>2. صوت الهاتف الأصلي (أنثى)</b><div class=\"mu\" id=\"st-ch1\">جاهز للاختبار</div></div><button class=\"pill-mini\" onclick=\"testSingleCh(1)\">فحص</button></div>"
+    +"<div class=\"card row\" style=\"cursor:default\"><div><b>3. Google TTS (أنثى)</b><div class=\"mu\" id=\"st-ch2\">جاهز للاختبار</div></div><button class=\"pill-mini\" onclick=\"testSingleCh(2)\">فحص</button></div>"
+    +"<div class=\"card row\" style=\"cursor:default\"><div><b>4. صوت المتصفح/الجهاز (أنثى)</b><div class=\"mu\" id=\"st-ch3\">"+VOICES_CACHE.length+" صوت متوفر</div></div><button class=\"pill-mini\" onclick=\"testSingleCh(3)\">فحص</button></div>"
     +"</div></div>";
   $("app").appendChild(d);
 };
 window.testSingleCh=function(idx){
   var el=$("st-ch"+idx),txt="Hello! This is a sound test.";
   if(el){el.textContent="جارٍ الاختبار...";el.style.color=""}
-  var acc=st.acc||"en-US",g=st.g||0,gen=++GEN;
+  var acc=st.acc||"en-US",gen=++GEN;
   cancelAnimationFrame(raf);hardStopAEL();stopNativeTTS();
   try{var s=SS();if(s)s.cancel();}catch(e){}
   ACTIVE=true;
@@ -2872,7 +2882,7 @@ window.testSingleCh=function(idx){
     if(el){el.textContent=msg||(ok?"✓ يعمل بنجاح":"✗ تعذّر التشغيل");el.style.color=ok?"#10B981":"#F43F5E"}
   };
   if(idx===0){
-    var voice=(VOICE_NAME[acc]||VOICE_NAME["en-US"])[g];
+    var voice=(VOICE_NAME[acc]||VOICE_NAME["en-US"])[0];
     ttsmp3Url(txt,voice)
       .then(function(r){return playUrl(r.url,1,gen,{t:txt,off:0},null,txt.length)})
       .then(function(ok){done(ok,ok?"✓ يعمل ("+voice+")":"✗ فشل التشغيل — تحقق من الإنترنت")})
@@ -3027,15 +3037,19 @@ function sanitizeState(r){
   if(r.examScores&&typeof r.examScores==="object"&&!Array.isArray(r.examScores))
     Object.keys(r.examScores).forEach(function(k){if(typeof r.examScores[k]==="number")o.examScores[k]=r.examScores[k]});
   o.examBestXp=(r.examBestXp&&typeof r.examBestXp==="object"&&!Array.isArray(r.examBestXp))?r.examBestXp:{};
-  o.nv=(r.nv&&typeof r.nv==="object"&&!Array.isArray(r.nv))?r.nv:{};
+  o.nv={};
+  if(r.nv&&typeof r.nv==="object"&&!Array.isArray(r.nv))
+    Object.keys(r.nv).forEach(function(k){
+      if(!/-1$/.test(k)&&typeof r.nv[k]==="string"&&!MALE_RE.test(r.nv[k]))o.nv[k]=r.nv[k];
+    });
   if(typeof r.name==="string")o.name=r.name.slice(0,60);
   if(typeof r.cefr==="string"&&["A1","A2","B1","B2","C1","C2"].indexOf(r.cefr)>=0)o.cefr=r.cefr;
   if(r.acc==="en-US"||r.acc==="en-GB")o.acc=r.acc;
-  if(r.g===0||r.g===1)o.g=r.g;
+  o.g=0;
   if(typeof r.spd==="number"&&r.spd>=0.5&&r.spd<=1.5)o.spd=r.spd;
   if(typeof r.goal==="number"&&r.goal>0&&r.goal<=100)o.goal=r.goal;
   if(typeof r.theme==="string")o.theme=r.theme;
-  if(typeof r.voice==="string")o.voice=r.voice;
+  if(typeof r.voice==="string"&&!MALE_RE.test(r.voice))o.voice=r.voice;
   if(typeof r.ext==="boolean")o.ext=r.ext;
   o.ob=r.ob?1:0;
   o.mpPro=num(r.mpPro,0);o.mpRuns=num(r.mpRuns,0);o.plBest=num(r.plBest,0);
@@ -3062,6 +3076,7 @@ window.bkImport=function(){
       st[k]=Array.from(new Set(st[k].concat(r[k]||[])));
     });
     st.xp=Math.max(st.xp||0,r.xp||0);
+    st.g=0;
     var m=new Map();
     (st.words||[]).concat(r.words||[]).forEach(function(w){
       if(w&&w.w&&!m.has(w.w.toLowerCase()))m.set(w.w.toLowerCase(),w);
