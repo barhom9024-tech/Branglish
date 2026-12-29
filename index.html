@@ -1918,7 +1918,7 @@ function onboard(){
  $("app").appendChild(o);
  let step=0,nm="";
  const draw=()=>{
- if(step===0)o.innerHTML=`<div style="width:76px;height:76px;border-radius:24px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.18);display:grid;place-items:center;margin:0 auto">${ic("bookopen",38)}</div><h1 style="margin:0;font-size:26px;font-weight:900">أهلاً بك في Branglish</h1><p style="color:var(--hsub);line-height:1.9;font-size:13px">منصتك الشاملة لإتقان الإنجليزية من A1 إلى C2<br>قصص وحوارات ونقاشات • قواعد • أزواج صوتية • صوت بشري عصبي</p><button class=btn onclick="ob(1)">هيا نبدأ</button>`;
+ if(step===0)o.innerHTML=`<div style="width:76px;height:76px;border-radius:24px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.18);display:grid;place-items:center;margin:0 auto">${ic("bookopen",38)}</div><h1 style="margin:0;font-size:26px;font-weight:900">أهلاً بك في Branglish</h1><p style="color:var(--hsub);line-height:1.9;font-size:13px">منصتك الشاملة لإتقان الإنجليزية من A1 إلى C2<br>قصص وحوارات ونقاشات • قواعد • أزواج صوتية</p><button class=btn onclick="ob(1)">هيا نبدأ</button><p style="color:var(--hsub);font-size:12px;margin-top:8px;opacity:.9">(دعواتكم للوالدين ولي ولأهلنا في فلسطين)</p>`;
  else if(step===1)o.innerHTML=`<h2 style="margin:0;font-weight:900">ما اسمك؟</h2><input id=nin placeholder="اسمك أو لقبك" value="${esc(nm)}" style="direction:rtl;background:rgba(255,255,255,.08);color:#fff;border-color:rgba(255,255,255,.2)"><button class=btn onclick="ob(2)">التالي</button>`;
  else o.innerHTML=`<h2 style="margin:0;font-weight:900">ما مستواك الحالي؟</h2><div style="display:grid;grid-template-columns:1fr 1fr;gap:9px">${[["A1","مبتدئ"],["A2","أساسيات"],["B1","متوسط"],["B2","فوق المتوسط"],["C1","متقدم"],["C2","محترف"]].map(l=>`<button class=opt style="text-align:center;background:rgba(255,255,255,.07);color:#fff" onclick="ob(3,'${l[0]}')"><b>${l[0]}</b><br><span style="font-size:11px;color:var(--hsub)">${l[1]}</span></button>`).join("")}</div><button class=btn onclick="ob(3,'T')">${ic("compass",16)} لا أعرف، اختبرني (24 سؤالاً)</button>`;
  };
@@ -2292,7 +2292,7 @@ const snd=sec("snd","volume","الصوت والنطق","صوت المرأة فق
 ${mi("volume","اختبار الصوت","testSound()",1)}${mi("volume","فحص الصوت","openAudioDiag()",1)}${window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform()?mi("volume","اختيار صوت المرأة من الهاتف","openNV()",1):mi("volume","اختيار صوت المرأة من المتصفح (بديل)","openVo()",1)}`);
 const thm=sec("thm","palette","المظهر والألوان","8 ثيمات واقعية • فاتح وداكن",renderThPicker("setThS"));
 const dat=sec("dat","shield","البيانات","النسخ الاحتياطي ومسح التقدم",`${mi("download","نسخة احتياطية لتقدمي (تصدير / استيراد)","bkOpen()",1)}<button class="mit dg" id="rst" onclick="resetAsk()">${ic("trash",20)}<span>مسح كل التقدم من هذا الجهاز</span>${ic("chev",16)}</button>`);
-const app=sec("app","info","التطبيق","",`${mi("download","تثبيت التطبيق على الهاتف","inst()",1)}${mi("info","عن Branglish","aboutToast()",1)}<p class=mu style="text-align:center;margin-top:6px">Branglish • الإصدار 1.2</p>`);
+const app=sec("app","info","التطبيق","",`${mi("download","تثبيت التطبيق على الهاتف","inst()",1)}${mi("info","عن Branglish","aboutToast()",1)}<p class=mu style="text-align:center;margin-top:8px">Branglish • الإصدار 1.2</p><p class=t2 style="text-align:center;margin-top:6px;line-height:1.8;font-weight:700">(دعواتكم للوالدين ولي ولأهلنا في فلسطين)</p>`);
 return stAcct()+prof+snd+thm+dat+app}
 function stClose(){const d=$("st");if(d)d.remove()}
 function stOpen(f){closeMenu();const o=$("st");let sc=0;if(o){const e=$("ace");if(e)SB.fe=e.value;const b0=o.querySelector(".body");sc=b0?b0.scrollTop:0;o.remove()}
@@ -2319,7 +2319,34 @@ d.innerHTML=`<aside><div class="mh"><div class="av">${ic("user",24)}</div><div><
 <div class="mg">تدرّب</div>${mi2("filetext","نصوص القراءة والاستماع","psOpen()",0,"var(--tc1)")}${mi2("compass","أخطاء العرب الشائعة","amOpen()",0,"var(--tc4)")}${mi2("mic","مختبر الصوتيات","phOpen()",0,"var(--tc6)")}
 <div class="mg">قيّم نفسك</div>${mi2("award","الاختبارات","T=null;go('test')",0,"var(--tc4)")}${mi2("layers","مراجعتي الذكية","go('rev')",0,"var(--tc2)")}${mi2("trophy","إنجازاتي وإحصائياتي","bgOpen()",0,"var(--tc6)")}</aside>`;
 $("app").appendChild(d);requestAnimationFrame(()=>d.classList.add("open"))};
-function aboutToast(){toast("Branglish: "+S.length+" وحدة • "+GR.length+" قاعدة • "+MP.length+" زوجاً صوتياً")}
+function aboutClose(){const d=$("about-sh");if(d)d.remove()}
+function aboutToast(){
+ aboutClose();
+ const d=document.createElement("div");d.id="about-sh";d.className="sh";d.style.zIndex="40";
+ d.onclick=e=>{if(e.target===d)aboutClose()};
+ const item=(i,c,t,s)=>`<div style="display:flex;gap:10px;align-items:flex-start;padding:9px 0;border-top:1px solid var(--bd)"><span style="width:32px;height:32px;flex:0 0 32px;border-radius:10px;display:grid;place-items:center;background:color-mix(in srgb,${c} 14%,transparent);color:${c}">${ic(i,16)}</span><div style="flex:1;min-width:0"><b style="font-size:12.5px;display:block">${t}</b><p class=t2 style="line-height:1.7;margin-top:2px">${s}</p></div></div>`;
+ d.innerHTML=`<div>
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+   <div><h3 style="margin:0">عن تطبيق Branglish</h3><p class=mu style="margin-top:2px">دليل سريع لطريقة عمل التطبيق</p></div>
+   <button class="x" aria-label="إغلاق" onclick="aboutClose()">${ic("x",18)}</button>
+  </div>
+  <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:10px;text-align:center">
+   <div style="background:var(--el);border-radius:13px;padding:9px 4px"><b style="display:block;font-size:15px;color:var(--ac)">${S.length}</b><span class=mu>وحدة تعليمية</span></div>
+   <div style="background:var(--el);border-radius:13px;padding:9px 4px"><b style="display:block;font-size:15px;color:var(--ac)">${GR.length}</b><span class=mu>قاعدة مصغّرة</span></div>
+   <div style="background:var(--el);border-radius:13px;padding:9px 4px"><b style="display:block;font-size:15px;color:var(--ac)">${MP.length}</b><span class=mu>زوجاً صوتياً</span></div>
+  </div>
+  <p class=t2 style="line-height:1.85;margin-bottom:6px">تطبيق <b>Branglish</b> منصة تعليمية متكاملة لإتقان اللغة الإنجليزية من مستوى <b class=en>A1</b> إلى <b class=en>C2</b> بأسلوب عملي وتدريجي يناسب الدراسة اليومية:</p>
+  <div>
+   ${item("bookopen","var(--tc1)","الدروس التفاعلية","قصص وحوارات ونقاشات مع ترجمة فورية، واستماع لكل جملة، وإملاء وترتيب كلمات وتدريب على النطق.")}
+   ${item("pen","var(--tc2)","القواعد ومختبر الصوتيات","قواعد مشروحة ببساطة بالعربية مع أمثلة وتمارين، بالإضافة إلى رموز النطق IPA والأزواج الصوتية المتشابهة لتدريب الأذن.")}
+   ${item("layers","var(--tc3)","المكتبة والمراجعة الذكية","احفظ أي كلمة أو عبارة لتراجعها تلقائياً وفق نظام التكرار المتباعد حتى ترسخ في الذاكرة طويلة المدى.")}
+   ${item("award","var(--tc4)","الاختبارات وتتبّع التقدم","اختبار تحديد مستوى واختبارات إتقان لكل مرحلة مع نقاط XP وأيام متتالية وإنجازات تحفّزك على الاستمرار.")}
+   ${item("palette","var(--tc5)","تخصيص كامل وحفظ آمن","8 ثيمات واقعية هادئة (فاتحة وداكنة)، واختيار اللكنة الأمريكية أو البريطانية والسرعة، مع نسخ احتياطي ومزامنة للتقدم.")}
+  </div>
+  <div class="tipbox" style="text-align:center;font-weight:900;margin-top:12px">(دعواتكم للوالدين ولي ولأهلنا في فلسطين)</div>
+ </div>`;
+ $("app").appendChild(d);
+}
 /* صوت أندرويد الأصلي داخل APK (يُستعمل عند فشل الصوت الإلكتروني أو انقطاع الإنترنت) */
 (function(){const C=window.Capacitor;if(!(C&&C.nativePromise&&C.isNativePlatform&&C.isNativePlatform()))return;
 const _sbs=speakBrowserSync,_sa=stopAudio;
@@ -2953,9 +2980,10 @@ window.testSingleCh=function(idx){
     done(ok,ok?"✓ يعمل ("+activeVoiceLabel+")":"✗ لا يوجد صوت — ثبّت Google Speech Services");
   });
 };
-/* ===== Microphone fix ===== */
-var REC={active:false,gen:0,web:null};
+/* ===== Microphone fix (crash-proof inline recognition on Android) ===== */
+var REC={active:false,busy:false,gen:0,web:null};
 function nativeCall(m,o){return nativePromise("SpeechRecognition",m,o||{})}
+function sleepMs(ms){return new Promise(function(res){setTimeout(res,ms)})}
 function micFail(msg){
   var ss=$("ss"),sr=$("sr");
   if(ss)ss.textContent=msg;
@@ -2979,17 +3007,21 @@ function micSuccess(spoken){
 function micErrorMessage(err){
   var m=String((err&&err.message)||err||"").toLowerCase();
   if(/not-allowed|permission|insufficient|missing permission/.test(m))
-    return "الميكروفون غير مسموح به. اسمح به من: إعدادات الهاتف ← التطبيقات ← Branglish ← الأذونات ← الميكروفون، ثم حاول مجدداً.";
-  if(/not available|unavailable|not_available|no recognition|service.*not/.test(m))
+    return "الميكروفون غير مسموح به. اسمح به من: إعدادات الهاتف ← التطبيقات ← Branglich ← الأذونات ← الميكروفون، ثم حاول مجدداً.";
+  if(/not available|unavailable|not_available|no recognition|service.*not|no activity|activitynotfound|language.*not supported/.test(m))
     return "خدمة التعرف الصوتي غير متوفرة على هذا الهاتف. فعّل «الإدخال الصوتي من Google» أو ثبّت تطبيق Google، أو استعمل الزر أسفله.";
   if(/no match|no speech|no-speech|speech timeout|didn't understand|^0$|canceled|cancelled/.test(m))
     return "لم أسمعك بوضوح، اضغط وحاول مجدداً وتحدث بالإنجليزية قرب الميكروفون.";
+  if(/disconnect/.test(m))
+    return "انقطع الاتصال بخدمة التعرف الصوتي مؤقتاً. انتظر ثانية واضغط المحاولة مجدداً.";
+  if(/too many/.test(m))
+    return "طلبات كثيرة متتالية، انتظر لحظات قليلة ثم حاول مجدداً.";
   if(/network|server/.test(m))
     return "التعرف الصوتي يحتاج إنترنت. تحقق من الاتصال وحاول مجدداً.";
   if(/busy/.test(m))
     return "خدمة التعرف الصوتي مشغولة، انتظر لحظة وحاول مجدداً.";
-  if(/audio recording/.test(m))
-    return "حدث خطأ في تسجيل الصوت. أعد تشغيل التطبيق وحاول مجدداً.";
+  if(/audio recording|client side/.test(m))
+    return "تعذّر فتح الميكروفون حالياً. تأكد أن لا تطبيق آخر يستخدم الميكروفون ثم حاول مجدداً.";
   if(/timeout/.test(m))
     return "انتهت مهلة الاستماع، اضغط وحاول مجدداً.";
   return "تعذّر تشغيل الميكروفون ("+String((err&&err.message)||err||"خطأ")+"). حاول مجدداً أو استعمل الزر أسفله.";
@@ -2997,11 +3029,13 @@ function micErrorMessage(err){
 window.stopRec=function(){
   REC.gen++;
   if(REC.web){try{REC.web.abort()}catch(e){}REC.web=null}
-  if(REC.active&&isNative()){try{nativeCall("stop").catch(function(){})}catch(e){}}
-  REC.active=false;
+  if(REC.active&&isNative()){try{withTimeout(nativeCall("stop"),1500).catch(function(){})}catch(e){}}
+  REC.active=false;REC.busy=false;
 };
 window.rec=async function(){
+  if(REC.busy)return;
   if(REC.active){stopRec();var s0=$("ss");if(s0)s0.textContent="تم إيقاف الاستماع. اضغط للمحاولة مجدداً";return}
+  REC.busy=true;
   stopAudio();
   var gen=++REC.gen;
   REC.active=true;
@@ -3010,23 +3044,32 @@ window.rec=async function(){
   if(sr){sr.style.display="none";sr.innerHTML=""}
   try{
     if(isNative()){
+      await sleepMs(220);
+      if(gen!==REC.gen)return;
       var av=null;
       try{av=await withTimeout(nativeCall("available"),4000)}catch(e){av=null}
       if(gen!==REC.gen)return;
       if(av&&av.available===false)throw new Error("not available");
-      var p=await nativeCall("checkPermissions");
+      var p=null;
+      try{p=await withTimeout(nativeCall("checkPermissions"),4000)}catch(e){p=null}
+      if(gen!==REC.gen)return;
       var g=p&&p.speechRecognition;
-      if(g!=="granted"){p=await nativeCall("requestPermissions");g=p&&p.speechRecognition}
+      if(g!=="granted"){
+        try{p=await withTimeout(nativeCall("requestPermissions"),15000);g=p&&p.speechRecognition}
+        catch(e){throw new Error("not-allowed")}
+      }
       if(gen!==REC.gen)return;
       if(g!=="granted")throw new Error("not-allowed");
+      await sleepMs(120);
+      if(gen!==REC.gen)return;
+      REC.busy=false;
       if(ss)ss.textContent="🎙️ تحدث الآن بالإنجليزية بوضوح...";
       var r=await withTimeout(nativeCall("start",{
         language:st.acc||"en-US",
         maxResults:3,
-        prompt:"تحدث بالإنجليزية الآن",
         partialResults:false,
-        popup:true
-      }),45000);
+        popup:false
+      }),20000);
       if(gen!==REC.gen)return;
       var t=r&&r.matches&&r.matches[0];
       if(!t)throw new Error("no-speech");
@@ -3038,6 +3081,7 @@ window.rec=async function(){
     if(!SR)throw new Error("not available");
     var rec=new SR();
     REC.web=rec;
+    REC.busy=false;
     rec.lang=st.acc||"en-US";rec.interimResults=false;rec.maxAlternatives=3;
     if(ss)ss.textContent="🎙️ تحدث الآن بالإنجليزية بوضوح...";
     rec.onresult=function(e){
@@ -3057,7 +3101,7 @@ window.rec=async function(){
     rec.start();
   }catch(err){
     if(gen!==REC.gen)return;
-    REC.active=false;REC.web=null;
+    REC.active=false;REC.busy=false;REC.web=null;
     micFail(micErrorMessage(err));
   }
 };
